@@ -101,6 +101,7 @@
     animation: fade .25s ease both;
   }
   #lobby { z-index: 30; }
+  #guide { z-index: 40; }
   .box {
     width: 100%; max-width: 400px; background: linear-gradient(180deg, #171e3d, #10162e);
     border: 1px solid var(--border); border-radius: 20px; padding: 20px;
@@ -109,6 +110,25 @@
   .box h2 { margin: 0 0 4px; font-size: 1.1rem; color: #fca5a5; }
   .box p { margin: 0 0 12px; font-weight: 600; line-height: 1.45; }
   .hintp { font-weight: 500 !important; font-size: 0.85rem; color: var(--muted); }
+
+  .box.wide { max-width: 480px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; }
+  .guide-body { overflow-y: auto; padding-right: 4px; font-size: 0.9rem; line-height: 1.55; color: #d1d5db; }
+  .guide-body h3 { margin: 16px 0 6px; font-size: 0.98rem; color: #fff; }
+  .guide-body h3:first-child { margin-top: 4px; }
+  .guide-body p { margin: 0 0 8px; font-weight: 400; font-size: 0.9rem; color: #d1d5db; }
+  .guide-body ul, .guide-body ol { margin: 0 0 8px; padding-left: 20px; }
+  .guide-body li { margin-bottom: 5px; }
+  .guide-body kbd {
+    background: rgba(255,255,255,0.12); border: 1px solid var(--border); border-radius: 6px;
+    padding: 1px 6px; font-size: 0.8rem; color: #fff; font-family: inherit;
+  }
+  .guide-body .tip { background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); border-radius: 12px; padding: 8px 10px; margin: 10px 0; }
+  .guide-body .warn { background: rgba(250,204,21,0.1); border: 1px solid rgba(250,204,21,0.3); border-radius: 12px; padding: 8px 10px; margin: 10px 0; }
+  .guide-body .sym { display: grid; grid-template-columns: 34px 1fr; gap: 6px 10px; align-items: start; margin-bottom: 6px; }
+  .guide-body .sym span:first-child { font-size: 1.2rem; text-align: center; }
+  .guide-foot { margin-top: 12px; display: flex; gap: 8px; }
+  .guide-foot .btn { margin-bottom: 0; }
+  .btn-sm { display: inline-block; width: auto; padding: 6px 12px; margin: 6px 0 0; font-size: .8rem; }
 
   .opt {
     display: block; width: 100%; margin-bottom: 8px; text-align: left; padding: 12px 14px;
@@ -132,6 +152,7 @@
   .btn:active:not(:disabled) { transform: translateY(1px) scale(.96); transition-duration: .06s; }
   .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn2 { background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff; box-shadow: 0 8px 22px rgba(14,165,233,0.35); }
+  .btn3 { background: linear-gradient(135deg, #334155, #1e293b); color: #e2e8f0; box-shadow: none; }
 
   .inp {
     display: block; width: 100%; margin-bottom: 8px; padding: 12px; border-radius: 12px;
@@ -199,19 +220,22 @@
   <div class="card info">
     Desktop: panah atau WASD. HP: tombol ▲▼◀▶ atau geser di peta.
     <br>Rekor koin di browser ini: <b id="best">0</b>
-    · <button class="btn btn2" id="bSettings" style="display:inline-block;width:auto;padding:6px 12px;margin:6px 0 0;font-size:.8rem">⚙️ Pengaturan</button>
+    <br>
+    <button class="btn btn2 btn-sm" id="bGuideTop">📖 Panduan</button>
+    <button class="btn btn2 btn-sm" id="bSettings">⚙️ Pengaturan</button>
   </div>
 
   <div class="card ad-wrap">
     <ins class="adsbygoogle"
          style="display:block"
-         data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+         data-ad-client="ca-pub-4454451699877502"
          data-ad-slot="XXXXXXXXXX"
          data-ad-format="auto"
          data-full-width-responsive="true"></ins>
   </div>
 </div>
 
+<!-- Lobi: pilih mode -->
 <div class="overlay" id="lobby">
   <div class="box">
     <h2 style="color:#fff">Pilih Mode</h2>
@@ -224,21 +248,117 @@
     <button class="btn btn2" id="bJoin">🚪 Gabung Room</button>
     <p class="err" id="lerr"></p>
     <p class="note" id="lnote"></p>
+    <div class="sep">— Baru pertama kali main? —</div>
+    <button class="btn btn3" id="bGuideLobby">📖 Baca Panduan</button>
   </div>
 </div>
 
+<!-- Panduan pengguna -->
+<div class="overlay" id="guide" hidden>
+  <div class="box wide">
+    <h2 style="color:#fff">📖 Panduan Informatika Quest</h2>
+    <div class="guide-body">
+
+      <h3>🎯 Tujuan</h3>
+      <p>Kamu adalah petualang yang tersesat di labirin Informatika. Untuk keluar, kamu harus:</p>
+      <ol>
+        <li>Mengambil <b>kunci 🔑</b> dan menjawab soal Informatika.</li>
+        <li>Mengalahkan semua <b>penjaga 👾</b> dengan menjawab soal dengan benar.</li>
+        <li>Masuk ke <b>portal 🚪</b> setelah semua penjaga kalah.</li>
+      </ol>
+      <p>Permainan terdiri dari <b>3 level</b>: Lab Perangkat, Jaringan Kota, dan Pusat Data.</p>
+
+      <h3>🗺️ Arti simbol di peta</h3>
+      <div class="sym"><span>🧑‍🎨</span><span>Karakter kamu. Di mode multiplayer, namamu ditampilkan di atasnya.</span></div>
+      <div class="sym"><span>🔑</span><span>Kunci. Menginjaknya membuka soal. Jawab benar untuk mengambilnya.</span></div>
+      <div class="sym"><span>👾</span><span>Penjaga. Menginjaknya membuka soal. Jawab benar untuk mengalahkannya.</span></div>
+      <div class="sym"><span>🚪</span><span>Pintu (gelap). Butuh satu kunci yang kamu miliki untuk dibuka.</span></div>
+      <div class="sym"><span>🧰</span><span>Peti. Memulihkan 2 nyawa dan memberi 5 koin.</span></div>
+      <div class="sym"><span>$</span><span>Koin emas. Diambil dengan cara melewatinya. Setiap koin bernilai 1.</span></div>
+      <div class="sym"><span>EXIT</span><span>Portal keluar. Terkunci sampai semua penjaga di level itu kalah.</span></div>
+
+      <h3>🕹️ Cara bermain</h3>
+      <ol>
+        <li>Gerakkan karakter ke kotak yang kosong atau berisi item.</li>
+        <li>Saat menginjak kunci atau penjaga, soal akan muncul di layar.</li>
+        <li>Pilih salah satu jawaban. Jawaban benar akan menghasilkan efek hijau, jawaban salah berwarna merah.</li>
+        <li>Setelah mengambil kunci, kamu bisa membuka pintu. Gunakan satu kunci untuk satu pintu.</li>
+        <li>Kalahkan semua penjaga, lalu masuk ke portal untuk pindah ke level berikutnya.</li>
+      </ol>
+
+      <h3>❤️ Nyawa dan kekalahan</h3>
+      <ul>
+        <li>Nyawa maksimal adalah <b>6 ♥</b>.</li>
+        <li>Jawaban salah saat melawan penjaga mengurangi <b>1 nyawa</b> dan kamu terdorong mundur.</li>
+        <li>Jawaban salah saat mengambil kunci <b>tidak</b> mengurangi nyawa. Kamu bisa mencoba lagi.</li>
+        <li>Jika nyawa habis, kamu kembali ke titik awal dengan <b>3 nyawa</b>.</li>
+        <li>Setiap naik level, kamu mendapat <b>+1 nyawa</b> sebagai bonus.</li>
+      </ul>
+
+      <h3>⌨️ Kontrol</h3>
+      <ul>
+        <li><b>Desktop:</b> tombol panah atau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</li>
+        <li><b>HP:</b> tombol ▲▼◀▶ di bawah peta, atau geser jari di atas peta.</li>
+        <li><b>Pengaturan:</b> atur volume efek suara, musik, dan ambient, atau matikan efek getar layar.</li>
+      </ul>
+
+      <h3>👥 Bermain bersama teman (multiplayer)</h3>
+      <ol>
+        <li>Pilih <b>Buat Room Baru</b>. Akan muncul kode 5 karakter, misalnya <b>K7QWE</b>.</li>
+        <li>Bagikan kode itu ke temanmu.</li>
+        <li>Temanmu memasukkan kode di kolom <b>Kode room</b>, lalu klik <b>Gabung Room</b>.</li>
+        <li>Setiap room bisa diisi hingga <b>40 pemain</b>.</li>
+      </ol>
+      <div class="tip">
+        <b>Aturan bersama:</b> setiap kunci, penjaga, koin, dan pintu hanya bisa diambil oleh <b>satu pemain pertama</b>. Pemain lain akan melihatnya hilang seketika.
+      </div>
+      <ul>
+        <li>Daftar <b>Online</b> dan <b>peringkat koin</b> ditampilkan di atas peta.</li>
+        <li>Saat satu pemain keluar lewat portal, semua pemain naik ke level berikutnya.</li>
+        <li>Di level terakhir, <b>pemain pertama yang keluar lewat portal menjadi pemenang</b>.</li>
+      </ul>
+
+      <h3>💡 Tips</h3>
+      <ul>
+        <li>Cari peti 🧰 saat nyawa tinggal sedikit.</li>
+        <li>Perhatikan musik. Saat nyawa tinggal 2 atau kurang, musik berubah menjadi lebih tegang.</li>
+        <li>Jika kamu sering salah menjawab, ulangi materi kelas X tentang perangkat, sistem bilangan, dan jaringan.</li>
+        <li>Di multiplayer, kamu bisa mengikuti teman yang sudah mengambil kunci untuk mencari jalan yang aman.</li>
+      </ul>
+
+      <h3>🔧 Jika ada masalah</h3>
+      <div class="warn">
+        <b>Tidak ada suara?</b> Browser memblokir suara sampai kamu mengklik sesuatu. Klik tombol Main Sendiri atau peta sekali, lalu suara akan aktif.
+      </div>
+      <ul>
+        <li><b>Tombol Buat Room tidak aktif:</b> koneksi multiplayer belum diatur. Mode Main Sendiri tetap bisa dimainkan.</li>
+        <li><b>"Room tidak ditemukan":</b> periksa kode room. Kode harus 5 karakter dan huruf besar semua.</li>
+        <li><b>"Room sudah penuh":</b> buat room baru atau minta teman membuat room lain.</li>
+        <li><b>Teman tidak terlihat:</b> pastikan kalian memakai kode room yang sama, lalu muat ulang halaman.</li>
+        <li><b>Efek terasa terlalu berat:</b> buka Pengaturan dan centang "Kurangi efek".</li>
+      </ul>
+
+    </div>
+    <div class="guide-foot">
+      <button class="btn" id="gClose">Mengerti, Mulai Main!</button>
+    </div>
+  </div>
+</div>
+
+<!-- Pengaturan -->
 <div class="overlay" id="settings" hidden>
   <div class="box">
     <h2 style="color:#fff">Pengaturan</h2>
     <div class="set-row"><label>Efek suara</label><input type="range" id="sfxVol" min="0" max="100" value="60"></div>
     <div class="set-row"><label>Musik</label><input type="range" id="musVol" min="0" max="100" value="45"></div>
     <div class="set-row"><label>Ambient</label><input type="range" id="ambVol" min="0" max="100" value="50"></div>
-    <label class="toggle"><input type="checkbox" id="reduceFx"> Kurangi efek (shake & bloom)</label>
+    <label class="toggle"><input type="checkbox" id="reduceFx"> Kurangi efek (getar layar & cahaya)</label>
     <p class="note" style="margin-top:12px">Pengaturan disimpan di browser ini.</p>
     <button class="btn" id="sClose">Tutup</button>
   </div>
 </div>
 
+<!-- Soal -->
 <div class="overlay" id="quiz" hidden>
   <div class="box">
     <h2 id="qName"></h2>
@@ -248,6 +368,7 @@
   </div>
 </div>
 
+<!-- Panel hasil / level -->
 <div class="overlay" id="panel" hidden>
   <div class="box">
     <h2 id="pTitle"></h2>
@@ -262,8 +383,8 @@
 
   /* ================= KONFIGURASI SUPABASE =================
      Isi dari Supabase: Project Settings → API. Kosongkan untuk mode sendiri saja. */
-  const SUPABASE_URL = "https://cerxwhbyutuwuolrqaad.supabase.co";            // contoh: https://xxxx.supabase.co
-  const SUPABASE_ANON_KEY = "sb_publishable_ruuwWrCG94p4kWTv5xNKsg_Jkc5oy_c";       // anon public key
+  const SUPABASE_URL = "https://cerxwhbyutuwuolrqaad.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_ruuwWrCG94p4kWTv5xNKsg_Jkc5oy_c";
 
   /* ================= PENGATURAN ================= */
   const T = 40;
@@ -420,6 +541,13 @@
     try { localStorage.setItem("iq-settings", JSON.stringify(SET)); } catch (e) {}
   }
   const SET = loadSettings();
+
+  function guideSeen() {
+    try { return localStorage.getItem("iq-guide-seen") === "1"; } catch (e) { return false; }
+  }
+  function markGuideSeen() {
+    try { localStorage.setItem("iq-guide-seen", "1"); } catch (e) {}
+  }
 
   function showError(err) {
     const box = $("errbox");
@@ -1175,6 +1303,7 @@
 
   async function move(dir) {
     if (!S.started || S.busy || S.over) return;
+    if (!$("guide").hidden || !$("settings").hidden) return;   // jangan bergerak saat panduan/pengaturan terbuka
     const d = DIRS[dir];
     if (!d) return;
     const nx = S.px + d[0], ny = S.py + d[1];
@@ -1679,7 +1808,13 @@
     }
   }
 
-  /* ================= PENGATURAN ================= */
+  /* ================= PANDUAN & PENGATURAN ================= */
+  function openGuide() { $("guide").hidden = false; }
+  function closeGuide() {
+    $("guide").hidden = true;
+    markGuideSeen();
+  }
+
   function openSettings() {
     $("sfxVol").value = SET.sfx;
     $("musVol").value = SET.mus;
@@ -1687,6 +1822,10 @@
     $("reduceFx").checked = SET.reduce;
     $("settings").hidden = false;
   }
+
+  $("bGuideTop").addEventListener("click", openGuide);
+  $("bGuideLobby").addEventListener("click", openGuide);
+  $("gClose").addEventListener("click", closeGuide);
 
   $("sfxVol").addEventListener("input", e => { SET.sfx = +e.target.value; Sfx.setVolume(SET.sfx / 100); saveSettings(); });
   $("musVol").addEventListener("input", e => { SET.mus = +e.target.value; Music.setVolume(); saveSettings(); });
@@ -1704,6 +1843,7 @@
 
   document.addEventListener("keydown", e => {
     if (e.target && e.target.tagName === "INPUT") return;
+    if (e.key === "Escape" && !$("guide").hidden) { closeGuide(); return; }
     const dir = KEY_MAP[e.key];
     if (dir) { e.preventDefault(); move(dir); }
   });
@@ -1757,6 +1897,9 @@
   $("title").textContent = "Pilih mode untuk mulai";
   $("hp").textContent = "♥".repeat(MAX_HP);
   requestAnimationFrame(frame);
+
+  // Panduan otomatis untuk pengunjung pertama kali
+  if (!guideSeen()) openGuide();
 
   try {
     (window.adsbygoogle = window.adsbygoogle || []).push({});
