@@ -92,7 +92,15 @@
 
   .info { text-align: center; font-size: 0.8rem; color: var(--muted); }
   .info b { color: #fff; }
-  .ad-wrap { min-height: 100px; }
+
+  .ad-slot {
+    width: 100%; max-width: 520px; margin: 4px auto 0;
+    text-align: center; opacity: .92;
+  }
+  .ad-label {
+    font-size: .62rem; color: var(--muted); letter-spacing: .08em;
+    text-transform: uppercase; margin-bottom: 2px;
+  }
 
   .overlay {
     position: fixed; inset: 0; background: rgba(5,8,20,0.72);
@@ -225,12 +233,13 @@
     <button class="btn btn2 btn-sm" id="bSettings">⚙️ Pengaturan</button>
   </div>
 
-  <div class="card ad-wrap">
+  <div class="ad-slot" aria-label="Iklan">
+    <div class="ad-label">Iklan</div>
     <ins class="adsbygoogle"
          style="display:block"
          data-ad-client="ca-pub-4454451699877502"
-         data-ad-slot="XXXXXXXXXX"
-         data-ad-format="auto"
+         data-ad-slot="5095791808"
+         data-ad-format="horizontal"
          data-full-width-responsive="true"></ins>
   </div>
 </div>
