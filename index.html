@@ -2,18 +2,19 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<meta name="description" content="Design Quest Blocky: petualangan bertema istilah desain grafis dengan gaya blok. Kalahkan penjaga, kumpulkan kunci, dan selesaikan 3 level.">
+<meta name="description" content="Design Quest: petualangan blok bertema istilah desain grafis. Kalahkan penjaga, kumpulkan kunci, dan selesaikan 3 level.">
 <title>Design Quest · Blocky Adventure</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
 <style>
+  [hidden] { display: none !important; }
   :root {
     --bg1: #0b1020; --bg2: #1a1f3d;
     --glass: rgba(255,255,255,0.06); --glass2: rgba(255,255,255,0.1);
     --border: rgba(255,255,255,0.14);
     --text: #e5e7eb; --muted: #9ca3af;
-    --ok: #22c55e; --bad: #ef4444; --gold: #facc15;
+    --ok: #22c55e; --bad: #ef4444;
   }
   * { box-sizing: border-box; }
   body {
@@ -37,34 +38,33 @@
   }
   #title { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
 
-  .hud {
-    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
-  }
+  .hud { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
   .chip {
     background: var(--glass); border: 1px solid var(--border); border-radius: 12px;
-    padding: 8px 10px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
   .chip b { color: #fff; font-size: 0.95rem; }
   #hp { color: #f87171; letter-spacing: 1px; }
 
   .stage {
-    position: relative; border-radius: 18px; overflow: hidden;
-    border: 1px solid var(--border);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.05);
+    border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45); background: #0a1020;
   }
-  #cv {
-    display: block; width: 100%; height: auto; touch-action: none; cursor: pointer;
-    background: #0a1020;
-  }
+  #cv { display: block; width: 100%; height: auto; touch-action: none; cursor: pointer; }
 
   #msg {
-    margin: 0; min-height: 44px; text-align: center; font-size: 0.95rem; font-weight: 600;
-    color: #fde68a; padding: 6px 10px; border-radius: 12px; background: var(--glass);
-    border: 1px solid var(--border);
+    margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 0.95rem; font-weight: 600; color: #fde68a;
+    padding: 8px 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border);
   }
   #msg.good { color: #86efac; }
   #msg.bad { color: #fca5a5; }
+
+  #errbox {
+    background: rgba(239,68,68,0.15); border: 1px solid var(--bad); color: #fecaca;
+    border-radius: 12px; padding: 10px 12px; font-size: 0.85rem; word-break: break-word;
+  }
 
   .ctrl {
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
@@ -79,16 +79,16 @@
   .dp:active { transform: translateY(2px) scale(0.96); }
   .dp.empty { visibility: hidden; }
 
-  .card {
-    background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 12px;
-  }
+  .card { background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
+  .info { text-align: center; font-size: 0.8rem; color: var(--muted); }
+  .info b { color: #fff; }
+  .ad-wrap { min-height: 100px; }
 
-  .overlay, .panel {
+  .overlay {
     position: fixed; inset: 0; background: rgba(5,8,20,0.72);
     display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
     backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   }
-  .overlay[hidden], .panel[hidden] { display: none; }
   .box {
     width: 100%; max-width: 400px; background: linear-gradient(180deg, #171e3d, #10162e);
     border: 1px solid var(--border); border-radius: 20px; padding: 20px;
@@ -106,14 +106,11 @@
   .opt:disabled { cursor: default; }
   .opt.right { background: rgba(34,197,94,0.3); border-color: var(--ok); }
   .opt.wrong { background: rgba(239,68,68,0.3); border-color: var(--bad); }
-
   .btn {
-    display: block; width: 100%; margin-top: 4px; background: linear-gradient(135deg, #22c55e, #10b981);
+    display: block; width: 100%; background: linear-gradient(135deg, #22c55e, #10b981);
     color: #052e16; border: none; padding: 12px; border-radius: 12px; font-weight: 800;
     font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
   }
-
-  .ad-wrap { min-height: 100px; }
 
   @keyframes pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -128,17 +125,16 @@
   </header>
 
   <div class="hud">
-    <div class="chip">Nyawa <span id="hp"></span></div>
-    <div class="chip">Koin <b id="coins">0</b></div>
-    <div class="chip">Kunci <b id="keys">0</b></div>
-    <div class="chip">Penjaga <b id="left">0</b></div>
+    <div class="chip"><span>Nyawa</span><b id="hp">♥♥♥♥♥♥</b></div>
+    <div class="chip"><span>Koin</span><b id="coins">0</b></div>
+    <div class="chip"><span>Kunci</span><b id="keys">0</b></div>
+    <div class="chip"><span>Penjaga</span><b id="left">0</b></div>
   </div>
 
-  <div class="stage">
-    <canvas id="cv"></canvas>
-  </div>
+  <div class="stage"><canvas id="cv" width="480" height="360"></canvas></div>
 
-  <p id="msg"></p>
+  <p id="msg">Memuat game…</p>
+  <div id="errbox" hidden></div>
 
   <div class="ctrl">
     <span></span><button class="dp" data-d="up" aria-label="Atas">▲</button><span></span>
@@ -148,8 +144,9 @@
     <span></span><button class="dp" data-d="down" aria-label="Bawah">▼</button><span></span>
   </div>
 
-  <div class="card" style="text-align:center;font-size:0.8rem;color:var(--muted)">
-    Desktop: panah atau WASD. HP: tombol atau geser di area peta. Rekor koin tersimpan di browser: <b id="best" style="color:#fff">0</b>
+  <div class="card info">
+    Desktop: panah atau WASD. HP: tombol ▲▼◀▶ atau geser di peta.
+    Rekor koin di browser ini: <b id="best">0</b>
   </div>
 
   <div class="card ad-wrap">
@@ -170,7 +167,7 @@
   </div>
 </div>
 
-<div class="panel" id="panel" hidden>
+<div class="overlay" id="panel" hidden>
   <div class="box">
     <h2 id="pTitle"></h2>
     <p id="pText"></p>
@@ -179,213 +176,607 @@
 </div>
 
 <script>
-/* ===== DATA ===== */
-const T = 48;
-const MAX_HP = 6;
-const DIRS = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
-const ENEMY_NAMES = ["Penjaga Kerning", "Slime Leading", "Robot Tracking", "Monster CMYK", "Bos Grid"];
+(function () {
+  "use strict";
 
-const LEVELS = [
-  {
-    name: "Taman Serif",
-    hint: "Kumpulkan kunci 🔑 untuk membuka pintu. Kalahkan semua penjaga sebelum keluar lewat portal.",
-    theme: { a: "#4ade80", b: "#22c55e", wall: "#94a3b8", top: "#e2e8f0", side: "#475569", glow: "#86efac", door: "#92400e" },
-    rows: [
-      "###########",
-      "#S..$..G..#",
-      "#.###.###.#",
-      "#.#...K.#.#",
-      "#.#.###.#.#",
-      "#...$.G...#",
-      "#.#.#.###.#",
-      "#.#C#.....#",
-      "#.###...D.#",
-      "#...G.$..E#",
-      "###########"
-    ]
-  },
-  {
-    name: "Pantai CMYK",
-    hint: "Hati-hati, para penjaga makin banyak. Peti C memulihkan nyawa.",
-    theme: { a: "#67e8f9", b: "#22d3ee", wall: "#a78bfa", top: "#ddd6fe", side: "#5b21b6", glow: "#a5f3fc", door: "#0e7490" },
-    rows: [
-      "#############",
-      "#S...#......#",
-      "#.###.#####.#",
-      "#.....$#..G.#",
-      "###.###.#.###",
-      "#...#K....#.#",
-      "#.#.#.###.#.#",
-      "#.#...G.#$..#",
-      "#.#####.#.###",
-      "#C..D..G....#",
-      "#####E#######"
-    ]
-  },
-  {
-    name: "Kota RGB",
-    hint: "Level terakhir. Semua penjaga harus dikalahkan sebelum portal terbuka.",
-    theme: { a: "#fbbf24", b: "#f59e0b", wall: "#f472b6", top: "#fbcfe8", side: "#9d174d", glow: "#fde68a", door: "#78350f" },
-    rows: [
-      "###############",
-      "#S.....#.....G#",
-      "#.#####.#####.#",
-      "#.#...$.#.K...#",
-      "#.#.#####.###.#",
-      "#...G.....C..D#",
-      "#.###.#####.#.#",
-      "#.#...$.....#.#",
-      "#.#.###.###.#.#",
-      "#G.........E..#",
-      "###############"
-    ]
+  /* ================= DATA ================= */
+  const T = 40;
+  const MAX_HP = 6;
+  const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const ENEMY_NAMES = ["Penjaga Kerning", "Slime Leading", "Robot Tracking", "Monster CMYK", "Bos Grid"];
+
+  /*
+    Simbol peta:
+    # dinding   . lantai   S mulai   E portal keluar
+    D pintu (butuh kunci)   K kunci   $ koin   C peti (pulihkan nyawa)   G penjaga
+  */
+  const LEVELS = [
+    {
+      name: "Taman Serif",
+      hint: "Kumpulkan kunci 🔑 untuk membuka pintu. Kalahkan semua penjaga sebelum keluar lewat portal.",
+      theme: { a: "#4ade80", b: "#22c55e", wall: "#94a3b8", top: "#e2e8f0", side: "#475569", glow: "#86efac", door: "#92400e" },
+      rows: [
+        "###########",
+        "#S..$..G..#",
+        "#.###.###.#",
+        "#.#...K.#.#",
+        "#.#.###.#.#",
+        "#...$.G...#",
+        "#.#.#.###.#",
+        "#.#C#.....#",
+        "#.###...D.#",
+        "#...G.$..E#",
+        "###########"
+      ]
+    },
+    {
+      name: "Pantai CMYK",
+      hint: "Penjaga makin banyak. Peti C memulihkan nyawa.",
+      theme: { a: "#67e8f9", b: "#22d3ee", wall: "#a78bfa", top: "#ddd6fe", side: "#5b21b6", glow: "#a5f3fc", door: "#0e7490" },
+      rows: [
+        "#############",
+        "#S...#......#",
+        "#.###.#####.#",
+        "#.....$#..G.#",
+        "###.###.#.###",
+        "#...#K....#.#",
+        "#.#.#.###.#.#",
+        "#.#...G.#$..#",
+        "#.#####.#.###",
+        "#C..D..G....#",
+        "#####E#######"
+      ]
+    },
+    {
+      name: "Kota RGB",
+      hint: "Level terakhir. Semua penjaga harus dikalahkan sebelum portal terbuka.",
+      theme: { a: "#fbbf24", b: "#f59e0b", wall: "#f472b6", top: "#fbcfe8", side: "#9d174d", glow: "#fde68a", door: "#78350f" },
+      rows: [
+        "###############",
+        "#S.....#.....G#",
+        "#.#####.#####.#",
+        "#.#...$.#.K...#",
+        "#.#.#####.###.#",
+        "#...G.....C..D#",
+        "#.###.#####.#.#",
+        "#.#...$.....#.#",
+        "#.#.###.###.#.#",
+        "#G.........E..#",
+        "###############"
+      ]
+    }
+  ];
+
+  const QUESTIONS = [
+    { q: "Jarak antara dua huruf tertentu disebut?", o: ["Kerning", "Tracking", "Leading", "Baseline"], a: 0 },
+    { q: "Jarak keseluruhan antarhuruf dalam satu blok teks disebut?", o: ["Kerning", "Tracking", "Leading", "Ascender"], a: 1 },
+    { q: "Jarak vertikal antarbaris teks disebut?", o: ["Kerning", "Tracking", "Leading", "X-height"], a: 2 },
+    { q: "Model warna yang digunakan untuk cetak?", o: ["RGB", "CMYK", "HSL", "Lab"], a: 1 },
+    { q: "Model warna yang digunakan untuk layar?", o: ["CMYK", "Pantone", "RGB", "Grayscale"], a: 2 },
+    { q: "Prinsip yang mengatur tingkat kepentingan elemen secara visual?", o: ["Hierarki visual", "Kerning", "Bleed", "Gutter"], a: 0 },
+    { q: "Area tambahan di tepi halaman untuk potongan cetak disebut?", o: ["Bleed", "Kerning", "Gutter", "Serif"], a: 0 },
+    { q: "Huruf yang memiliki kaki kecil di ujung garis disebut?", o: ["Sans serif", "Serif", "Script", "Display"], a: 1 },
+    { q: "Sistem garis bantu untuk menata layout disebut?", o: ["Grid", "Kerning", "Gamut", "Stroke"], a: 0 },
+    { q: "Kontras tinggi antara teks dan latar umumnya bertujuan untuk?", o: ["Keterbacaan", "Dekorasi saja", "Menyembunyikan teks", "Mengurangi fokus"], a: 0 },
+    { q: "Teks yang dibuat tebal disebut?", o: ["Bold", "Italic", "Underline", "Kerning"], a: 0 },
+    { q: "Huruf tanpa kaki di ujung garis disebut?", o: ["Serif", "Sans serif", "Script", "Monospace"], a: 1 },
+    { q: "Format gambar vektor yang umum digunakan?", o: ["JPG", "PNG", "SVG", "GIF"], a: 2 },
+    { q: "Resolusi standar untuk gambar cetak?", o: ["72 dpi", "96 dpi", "150 dpi", "300 dpi"], a: 3 },
+    { q: "Warna komplementer dari biru adalah?", o: ["Merah", "Oranye", "Hijau", "Ungu"], a: 1 }
+  ];
+
+  /* ================= ELEMENTS & STATE ================= */
+  const $ = id => document.getElementById(id);
+  const cv = $("cv");
+  const ctx = cv.getContext("2d");
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
+
+  const S = {
+    level: 0, grid: [], rows: 0, cols: 0,
+    px: 1, py: 1, vx: 1, vy: 1, prevX: 1, prevY: 1,
+    hp: MAX_HP, keys: 0, coins: 0, enemiesLeft: 0,
+    mode: "play", busy: false, quizCell: null, bag: [],
+    time: 0, shake: 0, parts: [], texts: []
+  };
+
+  /* ================= HELPERS ================= */
+  const rand = n => Math.floor(Math.random() * n);
+
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
   }
-];
 
-const QUESTIONS = [
-  { q: "Jarak antara dua huruf tertentu disebut?", o: ["Kerning", "Tracking", "Leading", "Baseline"], a: 0 },
-  { q: "Jarak keseluruhan antarhuruf dalam satu blok teks disebut?", o: ["Kerning", "Tracking", "Leading", "Ascender"], a: 1 },
-  { q: "Jarak vertikal antarbaris teks disebut?", o: ["Kerning", "Tracking", "Leading", "X-height"], a: 2 },
-  { q: "Model warna yang digunakan untuk cetak?", o: ["RGB", "CMYK", "HSL", "Lab"], a: 1 },
-  { q: "Model warna yang digunakan untuk layar?", o: ["CMYK", "Pantone", "RGB", "Grayscale"], a: 2 },
-  { q: "Prinsip yang mengatur tingkat kepentingan elemen secara visual?", o: ["Hierarki visual", "Kerning", "Bleed", "Gutter"], a: 0 },
-  { q: "Area tambahan di tepi halaman untuk potongan cetak disebut?", o: ["Bleed", "Kerning", "Gutter", "Serif"], a: 0 },
-  { q: "Huruf yang memiliki kaki kecil di ujung garis disebut?", o: ["Sans serif", "Serif", "Script", "Display"], a: 1 },
-  { q: "Sistem garis bantu untuk menata layout disebut?", o: ["Grid", "Kerning", "Gamut", "Stroke"], a: 0 },
-  { q: "Kontras tinggi antara teks dan latar umumnya bertujuan untuk?", o: ["Keterbacaan", "Dekorasi saja", "Menyembunyikan teks", "Mengurangi fokus"], a: 0 },
-  { q: "Teks yang dibuat tebal disebut?", o: ["Bold", "Italic", "Underline", "Kerning"], a: 0 },
-  { q: "Huruf tanpa kaki di ujung garis disebut?", o: ["Serif", "Sans serif", "Script", "Monospace"], a: 1 },
-  { q: "Format gambar vektor yang umum digunakan?", o: ["JPG", "PNG", "SVG", "GIF"], a: 2 },
-  { q: "Resolusi standar untuk gambar cetak?", o: ["72 dpi", "96 dpi", "150 dpi", "300 dpi"], a: 3 },
-  { q: "Warna komplementer dari biru adalah?", o: ["Merah", "Oranye", "Hijau", "Ungu"], a: 1 }
-];
-
-/* ===== STATE ===== */
-const $ = id => document.getElementById(id);
-const cv = $("cv"), ctx = cv.getContext("2d");
-const dpr = Math.max(1, window.devicePixelRatio || 1);
-
-const S = {
-  level: 0, grid: [], px: 0, py: 0, vx: 0, vy: 0,
-  hp: MAX_HP, keys: 0, coins: 0, enemiesLeft: 0,
-  mode: "play", busy: false, quizAt: null,
-  time: 0, shake: 0, parts: [], texts: [], bag: []
-};
-
-const rand = n => Math.floor(Math.random() * n);
-const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const isMoving = () => Math.abs(S.px - S.vx) + Math.abs(S.py - S.vy) > 0.03;
-
-/* ===== STORAGE ===== */
-function bestVal() {
-  try { return +localStorage.getItem("dq-best") || 0; } catch (e) { return 0; }
-}
-function saveBest() {
-  try { if (S.coins > bestVal()) localStorage.setItem("dq-best", S.coins); } catch (e) {}
-}
-
-/* ===== UI HELPERS ===== */
-function msg(text, cls = "") {
-  const el = $("msg");
-  el.className = cls;
-  el.textContent = text;
-}
-
-function hud() {
-  $("hp").textContent = "♥".repeat(S.hp) + "♡".repeat(MAX_HP - S.hp);
-  $("coins").textContent = S.coins;
-  $("keys").textContent = S.keys;
-  $("left").textContent = S.enemiesLeft;
-  $("best").textContent = Math.max(bestVal(), S.coins);
-  $("title").textContent = `Level ${S.level + 1} · ${LEVELS[S.level].name}`;
-}
-
-function panel(title, text, btn, fn) {
-  $("pTitle").textContent = title;
-  $("pText").textContent = text;
-  $("pBtn").textContent = btn;
-  $("pBtn").onclick = () => { $("panel").hidden = true; fn(); };
-  $("panel").hidden = false;
-}
-
-/* ===== EFFECTS ===== */
-const px2 = c => (c + 0.5) * T;
-function burst(c, r, color, n = 14) {
-  for (let i = 0; i < n; i++) {
-    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 120;
-    S.parts.push({ x: px2(c), y: px2(r), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.6 + Math.random() * 0.4, max: 1, color, size: 3 + Math.random() * 4 });
+  function bestVal() {
+    try { return Number(localStorage.getItem("dq-best")) || 0; } catch (e) { return 0; }
   }
-}
-function floatText(c, r, text, color) {
-  S.texts.push({ x: px2(c), y: px2(r) - 10, text, color, life: 1 });
-}
 
-/* ===== LEVEL FLOW ===== */
-function loadLevel(i) {
-  S.level = i;
-  S.grid = LEVELS[i].rows.map(row => row.split(""));
-  S.enemiesLeft = 0;
-  S.keys = 0;
-  S.busy = false;
-  S.mode = "play";
-  S.parts = []; S.texts = [];
-  for (let r = 0; r < S.grid.length; r++) {
-    for (let c = 0; c < S.grid[r].length; c++) {
-      const ch = S.grid[r][c];
-      if (ch === "S") { S.px = S.vx = c; S.py = S.vy = r; S.grid[r][c] = "."; }
-      if (ch === "G") S.enemiesLeft++;
+  function saveBest() {
+    try {
+      if (S.coins > bestVal()) localStorage.setItem("dq-best", String(S.coins));
+    } catch (e) { /* penyimpanan diblokir, abaikan */ }
+  }
+
+  function showError(err) {
+    const box = $("errbox");
+    box.hidden = false;
+    box.textContent = "Ada masalah: " + (err && err.message ? err.message : String(err));
+    console.error(err);
+  }
+
+  window.addEventListener("error", e => showError(e.error || e.message));
+  window.addEventListener("unhandledrejection", e => showError(e.reason));
+
+  function msg(text, cls) {
+    const el = $("msg");
+    el.className = cls || "";
+    el.textContent = text;
+  }
+
+  function hud() {
+    $("hp").textContent = "♥".repeat(Math.max(0, S.hp)) + "♡".repeat(Math.max(0, MAX_HP - S.hp));
+    $("coins").textContent = S.coins;
+    $("keys").textContent = S.keys;
+    $("left").textContent = S.enemiesLeft;
+    $("best").textContent = Math.max(bestVal(), S.coins);
+    $("title").textContent = "Level " + (S.level + 1) + " · " + LEVELS[S.level].name;
+  }
+
+  function panel(title, text, btnText, onClick) {
+    $("pTitle").textContent = title;
+    $("pText").textContent = text;
+    $("pBtn").textContent = btnText;
+    $("pBtn").onclick = () => { $("panel").hidden = true; onClick(); };
+    $("panel").hidden = false;
+  }
+
+  /* ================= EFFECTS ================= */
+  const center = c => (c + 0.5) * T;
+
+  function burst(c, r, color, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 60 + Math.random() * 120;
+      S.parts.push({
+        x: center(c), y: center(r),
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
+        life: 0.6 + Math.random() * 0.4, color: color, size: 3 + Math.random() * 4
+      });
     }
   }
-  cv.width = S.grid[0].length * T * dpr;
-  cv.height = S.grid.length * T * dpr;
-  msg(LEVELS[i].hint);
-  hud();
-}
 
-function startGame() {
-  S.hp = MAX_HP;
-  S.coins = 0;
-  loadLevel(0);
-}
+  function floatText(c, r, text, color) {
+    S.texts.push({ x: center(c), y: center(r) - 10, text: text, color: color, life: 1 });
+  }
 
-function gameOver() {
-  S.mode = "over";
-  panel("💀 Kalah", "Nyawa habis. Para penjaga mengalahkanmu. Ulangi level ini?", "Ulangi Level", () => {
+  /* ================= LEVEL FLOW ================= */
+  function loadLevel(i) {
+    const lvl = LEVELS[i];
+    S.level = i;
+    S.grid = lvl.rows.map(row => row.split(""));
+    S.rows = S.grid.length;
+    S.cols = S.grid[0].length;
+    S.keys = 0;
+    S.enemiesLeft = 0;
+    S.busy = false;
+    S.mode = "play";
+    S.parts = [];
+    S.texts = [];
+
+    for (let r = 0; r < S.rows; r++) {
+      for (let c = 0; c < S.cols; c++) {
+        const ch = S.grid[r][c];
+        if (ch === "S") {
+          S.px = S.vx = c;
+          S.py = S.vy = r;
+          S.prevX = c;
+          S.prevY = r;
+          S.grid[r][c] = ".";
+        } else if (ch === "G") {
+          S.enemiesLeft++;
+        }
+      }
+    }
+
+    cv.width = S.cols * T * dpr;
+    cv.height = S.rows * T * dpr;
+    msg(lvl.hint);
+    hud();
+  }
+
+  function startGame() {
     S.hp = MAX_HP;
-    loadLevel(S.level);
-  });
-}
+    S.coins = 0;
+    loadLevel(0);
+  }
 
-function levelComplete() {
-  S.mode = "over";
-  S.coins += 20;
-  saveBest();
-  hud();
-  if (S.level === LEVELS.length - 1) {
-    panel("🏆 Kamu Menang!", `Semua level selesai. Total koin: ${S.coins}. Desainmu sudah tajam!`, "Main Lagi", startGame);
-  } else {
-    panel("✅ Level Selesai!", `+20 koin bonus. Lanjut ke ${LEVELS[S.level + 1].name}?`, "Level Berikutnya", () => {
-      S.hp = Math.min(MAX_HP, S.hp + 1);
-      loadLevel(S.level + 1);
+  function gameOver() {
+    S.mode = "over";
+    panel("💀 Kalah", "Nyawa habis. Para penjaga mengalahkanmu. Ulangi level ini?", "Ulangi Level", () => {
+      S.hp = MAX_HP;
+      loadLevel(S.level);
     });
   }
-}
 
-/* ===== QUIZ ===== */
-function nextQuestion() {
-  if (S.bag.length === 0) S.bag = shuffle([...QUESTIONS]);
-  return S.bag.pop();
-}
+  function levelComplete() {
+    S.mode = "over";
+    S.coins += 20;
+    saveBest();
+    hud();
+    if (S.level === LEVELS.length - 1) {
+      panel("🏆 Kamu Menang!", "Semua level selesai. Total koin: " + S.coins + ". Desainmu sudah tajam!", "Main Lagi", startGame);
+    } else {
+      panel("✅ Level Selesai!", "+20 koin bonus dan +1 nyawa. Lanjut ke " + LEVELS[S.level + 1].name + "?", "Level Berikutnya", () => {
+        S.hp = Math.min(MAX_HP, S.hp + 1);
+        loadLevel(S.level + 1);
+      });
+    }
+  }
 
-function startQuiz(c, r) {
-  S.busy = true;
-  S.quizAt = { c, r };
-  const q = nextQuestion();
-  $("qName").textContent = "⚔️ " + ENEMY_NAMES[(c * 3 + r) % ENEMY_NAMES.length] + " menghadang!";
-  $("qText").textContent = q.q;
-  const box = $("qOpts");
-  box.innerHTML = "";
-  shuffle(q.o.map((t, i) => ({ t, ok: i === q.a }))).forEach(o => {
-    const b = document.createElement("button");
-    b.className = "opt";
-    b.textContent =
+  /* ================= QUIZ ================= */
+  function nextQuestion() {
+    if (S.bag.length === 0) S.bag = shuffle(QUESTIONS.slice());
+    return S.bag.pop();
+  }
+
+  function startQuiz(c, r) {
+    S.busy = true;
+    S.quizCell = { c: c, r: r };
+    const q = nextQuestion();
+    const enemyName = ENEMY_NAMES[(c * 3 + r) % ENEMY_NAMES.length];
+    $("qName").textContent = "⚔️ " + enemyName + " menghadang!";
+    $("qText").textContent = q.q;
+
+    const box = $("qOpts");
+    box.innerHTML = "";
+    shuffle(q.o.map((text, i) => ({ text: text, ok: i === q.a }))).forEach(o => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = o.text;
+      b.dataset.ok = o.ok ? "1" : "0";
+      b.addEventListener("click", () => answer(o.ok, b));
+      box.appendChild(b);
+    });
+    $("quiz").hidden = false;
+  }
+
+  function answer(ok, btn) {
+    const buttons = Array.from($("qOpts").children);
+    buttons.forEach(b => {
+      b.disabled = true;
+      if (b.dataset.ok === "1") b.classList.add("right");
+    });
+    if (!ok) btn.classList.add("wrong");
+
+    const cell = S.quizCell;
+    setTimeout(() => {
+      $("quiz").hidden = true;
+      S.busy = false;
+
+      if (ok) {
+        S.grid[cell.r][cell.c] = ".";
+        S.enemiesLeft--;
+        S.coins += 10;
+        burst(cell.c, cell.r, "#f43f5e", 22);
+        floatText(cell.c, cell.r, "+10", "#fde047");
+        msg("Benar! Penjaga terkalahkan.", "good");
+      } else {
+        S.hp--;
+        S.shake = 0.4;
+        S.px = S.prevX;
+        S.py = S.prevY;
+        floatText(cell.c, cell.r, "-1 ♥", "#f87171");
+        msg("Salah! Penjaga menyerangmu dan kamu terdorong mundur.", "bad");
+      }
+
+      hud();
+      if (S.hp <= 0) gameOver();
+    }, 900);
+  }
+
+  /* ================= MOVEMENT ================= */
+  function move(dir) {
+    if (!S || S.mode !== "play" || S.busy) return;
+    const d = DIRS[dir];
+    if (!d) return;
+    const nx = S.px + d[0], ny = S.py + d[1];
+    if (nx < 0 || ny < 0 || nx >= S.cols || ny >= S.rows) return;
+
+    let ch = S.grid[ny][nx];
+    if (ch === "#") {
+      S.shake = 0.15;
+      return;
+    }
+
+    if (ch === "D") {
+      if (S.keys <= 0) {
+        S.shake = 0.25;
+        msg("Pintu terkunci. Cari kunci 🔑 dulu.", "bad");
+        return;
+      }
+      S.keys--;
+      S.grid[ny][nx] = ".";
+      burst(nx, ny, LEVELS[S.level].theme.door, 16);
+      msg("Pintu terbuka! Satu kunci terpakai.", "good");
+      ch = ".";
+    }
+
+    if (ch === "E" && S.enemiesLeft > 0) {
+      S.shake = 0.25;
+      msg("Portal terkunci. Kalahkan " + S.enemiesLeft + " penjaga lagi.", "bad");
+      return;
+    }
+
+    S.prevX = S.px;
+    S.prevY = S.py;
+    S.px = nx;
+    S.py = ny;
+
+    if (ch === "K") {
+      S.keys++;
+      S.grid[ny][nx] = ".";
+      burst(nx, ny, "#facc15", 16);
+      floatText(nx, ny, "+1 Kunci", "#fde047");
+      msg("Kamu menemukan kunci!", "good");
+    } else if (ch === "$") {
+      S.coins++;
+      S.grid[ny][nx] = ".";
+      burst(nx, ny, "#fde047", 8);
+      floatText(nx, ny, "+1", "#fde047");
+    } else if (ch === "C") {
+      S.hp = Math.min(MAX_HP, S.hp + 2);
+      S.coins += 5;
+      S.grid[ny][nx] = ".";
+      burst(nx, ny, "#f472b6", 18);
+      floatText(nx, ny, "+2 ♥", "#f87171");
+      msg("Peti berisi ramuan. Nyawa dipulihkan dan +5 koin!", "good");
+    } else if (ch === "G") {
+      hud();
+      startQuiz(nx, ny);
+      return;
+    } else if (ch === "E") {
+      levelComplete();
+      return;
+    }
+    hud();
+  }
+
+  /* ================= RENDERING ================= */
+  function drawFloor(x, y, c, r, th) {
+    ctx.fillStyle = (c + r) % 2 ? th.a : th.b;
+    ctx.fillRect(x, y, T, T);
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.fillRect(x, y, T, 3);
+    ctx.fillStyle = "rgba(0,0,0,0.14)";
+    ctx.fillRect(x, y + T - 3, T, 3);
+  }
+
+  function drawWall(x, y, th) {
+    ctx.fillStyle = th.side;
+    ctx.fillRect(x, y, T, T);
+    ctx.fillStyle = th.wall;
+    ctx.fillRect(x + 3, y + 3, T - 6, T - 9);
+    ctx.fillStyle = th.top;
+    ctx.fillRect(x + 3, y + 3, T - 6, 5);
+  }
+
+  function drawObject(ch, x, y, c, r, th) {
+    const bob = Math.sin(S.time * 3 + c + r) * 2;
+
+    if (ch === "K") {
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(x + T * 0.3, y + T * 0.28 + bob, T * 0.26, T * 0.26);
+      ctx.fillRect(x + T * 0.5, y + T * 0.42 + bob, T * 0.26, T * 0.08);
+      ctx.fillRect(x + T * 0.68, y + T * 0.5 + bob, T * 0.06, T * 0.14);
+      ctx.fillStyle = "#a16207";
+      ctx.fillRect(x + T * 0.38, y + T * 0.36 + bob, T * 0.1, T * 0.1);
+    } else if (ch === "$") {
+      const w = T * 0.36 * Math.abs(Math.cos(S.time * 4 + c * 0.7 + r));
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(x + T / 2 - w / 2 - 1, y + T * 0.28 + bob, w + 2, T * 0.44);
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(x + T / 2 - w / 2, y + T * 0.3 + bob, w, T * 0.4);
+    } else if (ch === "C") {
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(x + T * 0.18, y + T * 0.42, T * 0.64, T * 0.42);
+      ctx.fillStyle = "#d97706";
+      ctx.fillRect(x + T * 0.18, y + T * 0.3, T * 0.64, T * 0.14);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(x + T * 0.44, y + T * 0.5, T * 0.12, T * 0.14);
+    } else if (ch === "D") {
+      ctx.fillStyle = th.door;
+      ctx.fillRect(x + T * 0.08, y, T * 0.84, T);
+      ctx.fillStyle = "#44240a";
+      for (let i = 0; i < 3; i++) ctx.fillRect(x + T * 0.08, y + T * (0.2 + i * 0.28), T * 0.84, 3);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(x + T * 0.42, y + T * 0.44, T * 0.16, T * 0.16);
+    } else if (ch === "E") {
+      const open = S.enemiesLeft === 0;
+      const pulse = 0.5 + 0.5 * Math.sin(S.time * 4);
+      ctx.fillStyle = open ? "rgba(34,197,94," + (0.35 + 0.3 * pulse) + ")" : "rgba(239,68,68,0.25)";
+      ctx.fillRect(x + T * 0.06, y + T * 0.06, T * 0.88, T * 0.88);
+      ctx.fillStyle = open ? "#16a34a" : "#7f1d1d";
+      ctx.fillRect(x + T * 0.18, y + T * 0.18, T * 0.64, T * 0.64);
+      ctx.fillStyle = open ? "#bbf7d0" : "#fca5a5";
+      ctx.font = "bold " + Math.round(T * 0.2) + "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(open ? "EXIT" : "🔒", x + T / 2, y + T / 2);
+    } else if (ch === "G") {
+      const by = y - Math.abs(Math.sin(S.time * 4 + c + r)) * 3;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect(x + T * 0.18, y + T * 0.82, T * 0.64, T * 0.06);
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillRect(x + T * 0.14, by + T * 0.24, T * 0.72, T * 0.56);
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(x + T * 0.14, by + T * 0.7, T * 0.72, T * 0.1);
+      ctx.fillStyle = th.glow;
+      ctx.fillRect(x + T * 0.3, by + T * 0.12, T * 0.1, T * 0.12);
+      ctx.fillRect(x + T * 0.6, by + T * 0.12, T * 0.1, T * 0.12);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x + T * 0.26, by + T * 0.38, T * 0.16, T * 0.18);
+      ctx.fillRect(x + T * 0.58, by + T * 0.38, T * 0.16, T * 0.18);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(x + T * 0.31, by + T * 0.44, T * 0.07, T * 0.08);
+      ctx.fillRect(x + T * 0.63, by + T * 0.44, T * 0.07, T * 0.08);
+      ctx.fillRect(x + T * 0.34, by + T * 0.6, T * 0.32, T * 0.04);
+    }
+  }
+
+  function drawPlayer(cx, cy, walking) {
+    const s = T;
+    const bob = walking ? Math.sin(S.time * 22) * 2 : Math.sin(S.time * 3) * 1.2;
+    const swing = walking ? Math.sin(S.time * 22) * 0.08 * s : 0;
+
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(cx - s * 0.2, cy + s * 0.42, s * 0.4, s * 0.07);
+
+    ctx.fillStyle = "#1e3a8a";
+    ctx.fillRect(cx - s * 0.17 + swing, cy + s * 0.12 + bob, s * 0.15, s * 0.3);
+    ctx.fillRect(cx + s * 0.02 - swing, cy + s * 0.12 + bob, s * 0.15, s * 0.3);
+
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(cx - s * 0.3, cy - s * 0.1 + bob - swing * 0.5, s * 0.1, s * 0.26);
+    ctx.fillRect(cx + s * 0.2, cy - s * 0.1 + bob + swing * 0.5, s * 0.1, s * 0.26);
+
+    ctx.fillStyle = "#2563eb";
+    ctx.fillRect(cx - s * 0.2, cy - s * 0.12 + bob, s * 0.4, s * 0.28);
+
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(cx - s * 0.17, cy - s * 0.4 + bob, s * 0.34, s * 0.3);
+    ctx.fillStyle = "#7c2d12";
+    ctx.fillRect(cx - s * 0.17, cy - s * 0.42 + bob, s * 0.34, s * 0.08);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(cx - s * 0.1, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
+    ctx.fillRect(cx + s * 0.04, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
+    ctx.fillRect(cx - s * 0.06, cy - s * 0.19 + bob, s * 0.12, s * 0.03);
+  }
+
+  function draw() {
+    const W = S.cols * T, H = S.rows * T;
+    const th = LEVELS[S.level].theme;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+
+    const sh = S.shake > 0 ? (Math.random() - 0.5) * 12 * S.shake : 0;
+    ctx.translate(sh, sh);
+
+    for (let r = 0; r < S.rows; r++) {
+      for (let c = 0; c < S.cols; c++) {
+        const x = c * T, y = r * T, ch = S.grid[r][c];
+        if (ch === "#") { drawWall(x, y, th); continue; }
+        drawFloor(x, y, c, r, th);
+        if (ch !== ".") drawObject(ch, x, y, c, r, th);
+      }
+    }
+
+    const walking = Math.abs(S.px - S.vx) + Math.abs(S.py - S.vy) > 0.05;
+    drawPlayer((S.vx + 0.5) * T, (S.vy + 0.5) * T, walking);
+
+    for (const p of S.parts) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+    for (const t of S.texts) {
+      ctx.globalAlpha = Math.max(0, t.life);
+      ctx.font = "bold 14px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#0b1020";
+      ctx.fillText(t.text, t.x + 1, t.y + 1);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.text, t.x, t.y);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(5,8,20,0.55)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  /* ================= LOOP ================= */
+  let lastFrame = 0;
+
+  function frame(now) {
+    try {
+      const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000)) || 0.016;
+      lastFrame = now;
+      S.time += dt;
+
+      S.vx += (S.px - S.vx) * Math.min(1, dt * 14);
+      S.vy += (S.py - S.vy) * Math.min(1, dt * 14);
+      if (Math.abs(S.px - S.vx) < 0.001) S.vx = S.px;
+      if (Math.abs(S.py - S.vy) < 0.001) S.vy = S.py;
+
+      S.shake = Math.max(0, S.shake - dt * 2);
+
+      S.parts.forEach(p => {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 260 * dt;
+        p.life -= dt;
+      });
+      S.parts = S.parts.filter(p => p.life > 0);
+
+      S.texts.forEach(t => { t.y -= 30 * dt; t.life -= dt * 0.9; });
+      S.texts = S.texts.filter(t => t.life > 0);
+
+      if (S.rows > 0) draw();
+    } catch (err) {
+      showError(err);
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= INPUT ================= */
+  const KEY_MAP = {
+    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+    w: "up", s: "down", a: "left", d: "right",
+    W: "up", S: "down", A: "left", D: "right"
+  };
+
+  document.addEventListener("keydown", e => {
+    const dir = KEY_MAP[e.key];
+    if (dir) { e.preventDefault(); move(dir); }
+  });
+
+  document.querySelectorAll(".dp").forEach(b => {
+    b.addEventListener("click", () => move(b.dataset.d));
+  });
+
+  let sx = 0, sy = 0;
+  cv.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+  cv.addEventListener("pointerup", e => {
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
+    else move(dy > 0 ? "down" : "up");
+  });
+
+  /* ================= BOOT ================= */
+  try {
+    startGame();
+  } catch (err) {
+    showError(err);
+  }
+  requestAnimationFrame(frame);
+
+  try {
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
+  } catch (err) {
+    /* iklan belum siap atau diblokir; permainan tetap berjalan */
+  }
+})();
+</script>
+</body>
+</html>
