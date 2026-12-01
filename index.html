@@ -4,9 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<meta name="description" content="Design Quest: petualangan blok bertema istilah desain grafis. Kalahkan penjaga, kumpulkan kunci, dan selesaikan 3 level.">
-<title>Design Quest · Blocky Adventure</title>
+<meta name="description" content="Design Quest: petualangan blok bertema istilah desain grafis. Ambil kunci lewat soal, kalahkan penjaga, dan bermain multiplayer bersama teman.">
+<title>Design Quest · Blocky Multiplayer</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
   [hidden] { display: none !important; }
   :root {
@@ -47,10 +49,13 @@
   .chip b { color: #fff; font-size: 0.95rem; }
   #hp { color: #f87171; letter-spacing: 1px; }
 
-  .stage {
-    border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
-    box-shadow: 0 16px 40px rgba(0,0,0,0.45); background: #0a1020;
+  .plist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .pchip {
+    background: var(--glass); border: 1px solid var(--border); border-radius: 999px;
+    padding: 4px 10px; font-size: 0.75rem; font-weight: 600;
   }
+
+  .stage { border-radius: 18px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.45); background: #0a1020; }
   #cv { display: block; width: 100%; height: auto; touch-action: none; cursor: pointer; }
 
   #msg {
@@ -66,10 +71,7 @@
     border-radius: 12px; padding: 10px 12px; font-size: 0.85rem; word-break: break-word;
   }
 
-  .ctrl {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    width: 100%; max-width: 230px; margin: 0 auto;
-  }
+  .ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 230px; margin: 0 auto; }
   .dp {
     background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
     border: 1px solid var(--border); color: var(--text); border-radius: 14px;
@@ -77,7 +79,6 @@
     box-shadow: 0 6px 14px rgba(0,0,0,0.3); transition: transform 0.08s;
   }
   .dp:active { transform: translateY(2px) scale(0.96); }
-  .dp.empty { visibility: hidden; }
 
   .card { background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
   .info { text-align: center; font-size: 0.8rem; color: var(--muted); }
@@ -87,15 +88,17 @@
   .overlay {
     position: fixed; inset: 0; background: rgba(5,8,20,0.72);
     display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
-    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); overflow-y: auto;
   }
+  #lobby { z-index: 30; }
   .box {
     width: 100%; max-width: 400px; background: linear-gradient(180deg, #171e3d, #10162e);
     border: 1px solid var(--border); border-radius: 20px; padding: 20px;
     box-shadow: 0 24px 60px rgba(0,0,0,0.55); animation: pop 0.25s ease;
   }
   .box h2 { margin: 0 0 4px; font-size: 1.1rem; color: #fca5a5; }
-  .box p { margin: 0 0 14px; font-weight: 600; line-height: 1.45; }
+  .box p { margin: 0 0 12px; font-weight: 600; line-height: 1.45; }
+  .hintp { font-weight: 500 !important; font-size: 0.85rem; color: var(--muted); }
   .opt {
     display: block; width: 100%; margin-bottom: 8px; text-align: left; padding: 12px 14px;
     background: var(--glass2); border: 1px solid var(--border); border-radius: 12px;
@@ -106,11 +109,23 @@
   .opt:disabled { cursor: default; }
   .opt.right { background: rgba(34,197,94,0.3); border-color: var(--ok); }
   .opt.wrong { background: rgba(239,68,68,0.3); border-color: var(--bad); }
+
   .btn {
-    display: block; width: 100%; background: linear-gradient(135deg, #22c55e, #10b981);
+    display: block; width: 100%; margin-bottom: 8px; background: linear-gradient(135deg, #22c55e, #10b981);
     color: #052e16; border: none; padding: 12px; border-radius: 12px; font-weight: 800;
     font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
   }
+  .btn2 { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; box-shadow: 0 8px 22px rgba(99,102,241,0.35); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .inp {
+    display: block; width: 100%; margin-bottom: 8px; padding: 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 0.95rem;
+    outline: none;
+  }
+  .inp:focus { border-color: var(--accent, #8b5cf6); }
+  .sep { text-align: center; font-size: 0.8rem; color: var(--muted); margin: 12px 0; }
+  .err { color: #fca5a5 !important; font-size: 0.85rem; min-height: 1em; }
+  .note { color: var(--muted) !important; font-size: 0.8rem; }
 
   @keyframes pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
@@ -130,6 +145,8 @@
     <div class="chip"><span>Kunci</span><b id="keys">0</b></div>
     <div class="chip"><span>Penjaga</span><b id="left">0</b></div>
   </div>
+
+  <div class="card plist" id="plist" hidden></div>
 
   <div class="stage"><canvas id="cv" width="480" height="360"></canvas></div>
 
@@ -159,10 +176,26 @@
   </div>
 </div>
 
+<div class="overlay" id="lobby">
+  <div class="box">
+    <h2 style="color:#fff">Pilih Mode</h2>
+    <p>Masukkan nama, lalu pilih cara bermain.</p>
+    <input class="inp" id="pname" maxlength="14" placeholder="Nama kamu">
+    <button class="btn" id="bSolo">🎮 Main Sendiri</button>
+    <div class="sep">— Multiplayer —</div>
+    <button class="btn btn2" id="bCreate">➕ Buat Room Baru</button>
+    <input class="inp" id="pcode" maxlength="5" placeholder="Kode room, misal K7QWE" style="text-transform:uppercase">
+    <button class="btn btn2" id="bJoin">🚪 Gabung Room</button>
+    <p class="err" id="lerr"></p>
+    <p class="note" id="lnote"></p>
+  </div>
+</div>
+
 <div class="overlay" id="quiz" hidden>
   <div class="box">
     <h2 id="qName"></h2>
     <p id="qText"></p>
+    <p class="hintp" id="qHint"></p>
     <div id="qOpts"></div>
   </div>
 </div>
@@ -179,21 +212,33 @@
 (function () {
   "use strict";
 
+  /* ================= KONFIGURASI FIREBASE =================
+     Isi dengan data dari Firebase Console (Project settings → Your apps → Config).
+     Kosongkan jika ingin hanya bermain sendiri. */
+  const FIREBASE_CONFIG = {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",   // contoh: https://nama-proyek-default-rtdb.firebaseio.com
+    projectId: "",
+    appId: ""
+  };
+
   /* ================= DATA ================= */
   const T = 40;
   const MAX_HP = 6;
+  const RESPAWN_HP = 3;
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const ENEMY_NAMES = ["Penjaga Kerning", "Slime Leading", "Robot Tracking", "Monster CMYK", "Bos Grid"];
+  const PALETTE = ["#2563eb", "#db2777", "#16a34a", "#9333ea", "#ea580c", "#0891b2"];
 
   /*
-    Simbol peta:
-    # dinding   . lantai   S mulai   E portal keluar
-    D pintu (butuh kunci)   K kunci   $ koin   C peti (pulihkan nyawa)   G penjaga
+    # dinding  . lantai  S mulai  E portal  D pintu (butuh kunci)
+    K kunci (soal)  $ koin  C peti  G penjaga (soal)
   */
   const LEVELS = [
     {
       name: "Taman Serif",
-      hint: "Kumpulkan kunci 🔑 untuk membuka pintu. Kalahkan semua penjaga sebelum keluar lewat portal.",
+      hint: "Ambil kunci 🔑 lalu jawab soalnya. Kalahkan semua penjaga sebelum keluar lewat portal.",
       theme: { a: "#4ade80", b: "#22c55e", wall: "#94a3b8", top: "#e2e8f0", side: "#475569", glow: "#86efac", door: "#92400e" },
       rows: [
         "###########",
@@ -271,11 +316,17 @@
   const ctx = cv.getContext("2d");
   const dpr = Math.max(1, window.devicePixelRatio || 1);
 
+  let db = null;
+
   const S = {
-    level: 0, grid: [], rows: 0, cols: 0,
-    px: 1, py: 1, vx: 1, vy: 1, prevX: 1, prevY: 1,
-    hp: MAX_HP, keys: 0, coins: 0, enemiesLeft: 0,
-    mode: "play", busy: false, quizCell: null, bag: [],
+    mode: "solo",          // "solo" | "mp"
+    room: null, uid: null, name: "Pemain", color: "#2563eb",
+    started: false, over: false, busy: false,
+    level: 0, base: [], rows: 0, cols: 0,
+    spawn: { c: 1, r: 1 }, px: 1, py: 1, vx: 1, vy: 1, prevX: 1, prevY: 1,
+    hp: MAX_HP, keys: 0, coins: 0,
+    enemyCells: [], taken: {}, others: {},
+    quizKind: null, quizCell: null, bag: [],
     time: 0, shake: 0, parts: [], texts: []
   };
 
@@ -290,14 +341,14 @@
     return a;
   }
 
+  const K = (lvl, r, c) => "L" + lvl + "_" + r + "_" + c;
+  const ref = path => db.ref("rooms/" + S.room + "/" + path);
+
   function bestVal() {
     try { return Number(localStorage.getItem("dq-best")) || 0; } catch (e) { return 0; }
   }
-
   function saveBest() {
-    try {
-      if (S.coins > bestVal()) localStorage.setItem("dq-best", String(S.coins));
-    } catch (e) { /* penyimpanan diblokir, abaikan */ }
+    try { if (S.coins > bestVal()) localStorage.setItem("dq-best", String(S.coins)); } catch (e) {}
   }
 
   function showError(err) {
@@ -306,7 +357,6 @@
     box.textContent = "Ada masalah: " + (err && err.message ? err.message : String(err));
     console.error(err);
   }
-
   window.addEventListener("error", e => showError(e.error || e.message));
   window.addEventListener("unhandledrejection", e => showError(e.reason));
 
@@ -316,21 +366,50 @@
     el.textContent = text;
   }
 
+  function enemiesLeft() {
+    return S.enemyCells.filter(([r, c]) => !S.taken[K(S.level, r, c)]).length;
+  }
+
+  // Keadaan sel setelah memperhitungkan item yang sudah diambil siapa pun.
+  function eff(r, c) {
+    if (!S.base.length) return "#";
+    const ch = S.base[r][c];
+    if (ch === "S") return ".";
+    if ("KD$CG".indexOf(ch) >= 0 && S.taken[K(S.level, r, c)]) return ".";
+    return ch;
+  }
+
   function hud() {
     $("hp").textContent = "♥".repeat(Math.max(0, S.hp)) + "♡".repeat(Math.max(0, MAX_HP - S.hp));
     $("coins").textContent = S.coins;
     $("keys").textContent = S.keys;
-    $("left").textContent = S.enemiesLeft;
+    $("left").textContent = enemiesLeft();
     $("best").textContent = Math.max(bestVal(), S.coins);
-    $("title").textContent = "Level " + (S.level + 1) + " · " + LEVELS[S.level].name;
+    const lv = "Level " + (S.level + 1) + " · " + LEVELS[S.level].name;
+    $("title").textContent = S.mode === "mp" ? "Room " + S.room + " · " + lv : lv;
   }
 
   function panel(title, text, btnText, onClick) {
+    S.busy = true;
     $("pTitle").textContent = title;
     $("pText").textContent = text;
     $("pBtn").textContent = btnText;
-    $("pBtn").onclick = () => { $("panel").hidden = true; onClick(); };
+    $("pBtn").onclick = () => { $("panel").hidden = true; S.busy = false; onClick(); };
     $("panel").hidden = false;
+  }
+
+  /* Klaim item bersama. Di mode multiplayer, hanya satu pemain yang berhasil. */
+  function claim(k) {
+    if (S.mode === "solo") {
+      if (S.taken[k]) return Promise.resolve(false);
+      S.taken[k] = true;
+      return Promise.resolve(true);
+    }
+    return new Promise(resolve => {
+      ref("taken/" + k).transaction(v => (v ? undefined : true), (err, committed) => {
+        resolve(!err && !!committed);
+      });
+    });
   }
 
   /* ================= EFFECTS ================= */
@@ -347,87 +426,102 @@
       });
     }
   }
-
   function floatText(c, r, text, color) {
     S.texts.push({ x: center(c), y: center(r) - 10, text: text, color: color, life: 1 });
   }
 
+  /* ================= SYNC ================= */
+  function sync() {
+    if (S.mode !== "mp" || !S.started) return;
+    ref("players/" + S.uid).update({
+      x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level
+    });
+  }
+
   /* ================= LEVEL FLOW ================= */
   function loadLevel(i) {
-    const lvl = LEVELS[i];
     S.level = i;
-    S.grid = lvl.rows.map(row => row.split(""));
-    S.rows = S.grid.length;
-    S.cols = S.grid[0].length;
-    S.keys = 0;
-    S.enemiesLeft = 0;
+    S.base = LEVELS[i].rows.map(row => row.split(""));
+    S.rows = S.base.length;
+    S.cols = S.base[0].length;
+    S.enemyCells = [];
     S.busy = false;
-    S.mode = "play";
     S.parts = [];
     S.texts = [];
 
     for (let r = 0; r < S.rows; r++) {
       for (let c = 0; c < S.cols; c++) {
-        const ch = S.grid[r][c];
-        if (ch === "S") {
-          S.px = S.vx = c;
-          S.py = S.vy = r;
-          S.prevX = c;
-          S.prevY = r;
-          S.grid[r][c] = ".";
-        } else if (ch === "G") {
-          S.enemiesLeft++;
-        }
+        const ch = S.base[r][c];
+        if (ch === "S") S.spawn = { c: c, r: r };
+        if (ch === "G") S.enemyCells.push([r, c]);
       }
     }
+    S.px = S.vx = S.spawn.c;
+    S.py = S.vy = S.spawn.r;
+    S.prevX = S.px;
+    S.prevY = S.py;
 
     cv.width = S.cols * T * dpr;
     cv.height = S.rows * T * dpr;
-    msg(lvl.hint);
+    msg(LEVELS[i].hint);
     hud();
+    sync();
   }
 
-  function startGame() {
-    S.hp = MAX_HP;
-    S.coins = 0;
-    loadLevel(0);
-  }
-
-  function gameOver() {
-    S.mode = "over";
-    panel("💀 Kalah", "Nyawa habis. Para penjaga mengalahkanmu. Ulangi level ini?", "Ulangi Level", () => {
-      S.hp = MAX_HP;
-      loadLevel(S.level);
-    });
+  function respawn() {
+    S.px = S.vx = S.spawn.c;
+    S.py = S.vy = S.spawn.r;
+    S.prevX = S.px;
+    S.prevY = S.py;
+    S.hp = RESPAWN_HP;
+    S.shake = 0.5;
+    msg("Kamu terkalahkan dan kembali ke titik awal dengan " + RESPAWN_HP + " nyawa.", "bad");
   }
 
   function levelComplete() {
-    S.mode = "over";
     S.coins += 20;
     saveBest();
     hud();
     if (S.level === LEVELS.length - 1) {
-      panel("🏆 Kamu Menang!", "Semua level selesai. Total koin: " + S.coins + ". Desainmu sudah tajam!", "Main Lagi", startGame);
+      S.over = true;
+      panel("🏆 Kamu Menang!", "Semua level selesai. Total koin: " + S.coins + ".", "Main Lagi", () => location.reload());
     } else {
-      panel("✅ Level Selesai!", "+20 koin bonus dan +1 nyawa. Lanjut ke " + LEVELS[S.level + 1].name + "?", "Level Berikutnya", () => {
-        S.hp = Math.min(MAX_HP, S.hp + 1);
-        loadLevel(S.level + 1);
-      });
+      S.hp = Math.min(MAX_HP, S.hp + 1);
+      panel("✅ Level Selesai!", "+20 koin dan +1 nyawa. Lanjut ke " + LEVELS[S.level + 1].name + "?",
+        "Level Berikutnya", () => loadLevel(S.level + 1));
+    }
+  }
+
+  function reachExit() {
+    if (S.mode === "solo") { levelComplete(); return; }
+    S.coins += 20;
+    hud();
+    sync();
+    if (S.level === LEVELS.length - 1) {
+      ref("winner").transaction(v => (v ? undefined : { u: S.uid, n: S.name }), () => {});
+    } else {
+      ref("level").transaction(v => (v === S.level ? S.level + 1 : undefined), () => {});
     }
   }
 
   /* ================= QUIZ ================= */
   function nextQuestion() {
-    if (S.bag.length === 0) S.bag = shuffle(QUESTIONS.slice());
+    if (!S.bag.length) S.bag = shuffle(QUESTIONS.slice());
     return S.bag.pop();
   }
 
-  function startQuiz(c, r) {
+  function startQuiz(kind, c, r) {
     S.busy = true;
+    S.quizKind = kind;
     S.quizCell = { c: c, r: r };
     const q = nextQuestion();
-    const enemyName = ENEMY_NAMES[(c * 3 + r) % ENEMY_NAMES.length];
-    $("qName").textContent = "⚔️ " + enemyName + " menghadang!";
+
+    $("qName").textContent = kind === "key"
+      ? "🔑 Kunci ditemukan!"
+      : "⚔️ " + ENEMY_NAMES[(c * 3 + r) % ENEMY_NAMES.length] + " menghadang!";
+    $("qHint").textContent = kind === "key"
+      ? "Jawab benar untuk mengambil kunci dan melanjutkan. Jawaban salah tidak mengurangi nyawa."
+      : "Jawab benar untuk mengalahkannya. Jawaban salah mengurangi 1 nyawa.";
     $("qText").textContent = q.q;
 
     const box = $("qOpts");
@@ -444,104 +538,147 @@
   }
 
   function answer(ok, btn) {
-    const buttons = Array.from($("qOpts").children);
-    buttons.forEach(b => {
+    Array.from($("qOpts").children).forEach(b => {
       b.disabled = true;
       if (b.dataset.ok === "1") b.classList.add("right");
     });
     if (!ok) btn.classList.add("wrong");
 
+    const kind = S.quizKind;
     const cell = S.quizCell;
+
     setTimeout(() => {
       $("quiz").hidden = true;
       S.busy = false;
+      const k = K(S.level, cell.r, cell.c);
 
       if (ok) {
-        S.grid[cell.r][cell.c] = ".";
-        S.enemiesLeft--;
-        S.coins += 10;
-        burst(cell.c, cell.r, "#f43f5e", 22);
-        floatText(cell.c, cell.r, "+10", "#fde047");
-        msg("Benar! Penjaga terkalahkan.", "good");
+        claim(k).then(won => {
+          if (kind === "key") {
+            if (won) {
+              S.keys++;
+              burst(cell.c, cell.r, "#facc15", 16);
+              floatText(cell.c, cell.r, "+1 Kunci", "#fde047");
+              msg("Kunci didapat! Kamu bisa melanjutkan petualangan.", "good");
+            } else {
+              msg("Kunci ini sudah diambil pemain lain.");
+            }
+          } else {
+            if (won) {
+              S.coins += 10;
+              burst(cell.c, cell.r, "#f43f5e", 22);
+              floatText(cell.c, cell.r, "+10", "#fde047");
+              msg("Benar! Penjaga terkalahkan.", "good");
+            } else {
+              msg("Penjaga ini sudah dikalahkan pemain lain.");
+            }
+          }
+          hud();
+          sync();
+        });
       } else {
-        S.hp--;
-        S.shake = 0.4;
         S.px = S.prevX;
         S.py = S.prevY;
-        floatText(cell.c, cell.r, "-1 ♥", "#f87171");
-        msg("Salah! Penjaga menyerangmu dan kamu terdorong mundur.", "bad");
+        if (kind === "enemy") {
+          S.hp--;
+          S.shake = 0.4;
+          floatText(cell.c, cell.r, "-1 ♥", "#f87171");
+          msg("Salah! Penjaga menyerangmu dan kamu terdorong mundur.", "bad");
+          if (S.hp <= 0) respawn();
+        } else {
+          msg("Jawaban salah. Kunci belum didapat, coba lagi.", "bad");
+        }
+        hud();
+        sync();
       }
-
-      hud();
-      if (S.hp <= 0) gameOver();
     }, 900);
   }
 
   /* ================= MOVEMENT ================= */
+  function stepTo(x, y) {
+    S.prevX = S.px;
+    S.prevY = S.py;
+    S.px = x;
+    S.py = y;
+    sync();
+    hud();
+  }
+
   function move(dir) {
-    if (!S || S.mode !== "play" || S.busy) return;
+    if (!S.started || S.busy || S.over) return;
     const d = DIRS[dir];
     if (!d) return;
     const nx = S.px + d[0], ny = S.py + d[1];
     if (nx < 0 || ny < 0 || nx >= S.cols || ny >= S.rows) return;
 
-    let ch = S.grid[ny][nx];
-    if (ch === "#") {
-      S.shake = 0.15;
-      return;
-    }
+    const e = eff(ny, nx);
 
-    if (ch === "D") {
+    if (e === "#") { S.shake = 0.15; return; }
+
+    if (e === "D") {
       if (S.keys <= 0) {
         S.shake = 0.25;
-        msg("Pintu terkunci. Cari kunci 🔑 dulu.", "bad");
+        msg("Pintu terkunci. Ambil kunci 🔑 dan jawab soalnya dulu.", "bad");
         return;
       }
-      S.keys--;
-      S.grid[ny][nx] = ".";
-      burst(nx, ny, LEVELS[S.level].theme.door, 16);
-      msg("Pintu terbuka! Satu kunci terpakai.", "good");
-      ch = ".";
-    }
-
-    if (ch === "E" && S.enemiesLeft > 0) {
-      S.shake = 0.25;
-      msg("Portal terkunci. Kalahkan " + S.enemiesLeft + " penjaga lagi.", "bad");
+      S.busy = true;
+      claim(K(S.level, ny, nx)).then(won => {
+        S.busy = false;
+        if (won) {
+          S.keys--;
+          burst(nx, ny, LEVELS[S.level].theme.door, 16);
+          msg("Pintu terbuka! Satu kunci terpakai.", "good");
+        }
+        stepTo(nx, ny);
+      });
       return;
     }
 
-    S.prevX = S.px;
-    S.prevY = S.py;
-    S.px = nx;
-    S.py = ny;
-
-    if (ch === "K") {
-      S.keys++;
-      S.grid[ny][nx] = ".";
-      burst(nx, ny, "#facc15", 16);
-      floatText(nx, ny, "+1 Kunci", "#fde047");
-      msg("Kamu menemukan kunci!", "good");
-    } else if (ch === "$") {
-      S.coins++;
-      S.grid[ny][nx] = ".";
-      burst(nx, ny, "#fde047", 8);
-      floatText(nx, ny, "+1", "#fde047");
-    } else if (ch === "C") {
-      S.hp = Math.min(MAX_HP, S.hp + 2);
-      S.coins += 5;
-      S.grid[ny][nx] = ".";
-      burst(nx, ny, "#f472b6", 18);
-      floatText(nx, ny, "+2 ♥", "#f87171");
-      msg("Peti berisi ramuan. Nyawa dipulihkan dan +5 koin!", "good");
-    } else if (ch === "G") {
-      hud();
-      startQuiz(nx, ny);
-      return;
-    } else if (ch === "E") {
-      levelComplete();
+    if (e === "E") {
+      if (enemiesLeft() > 0) {
+        S.shake = 0.25;
+        msg("Portal terkunci. Kalahkan " + enemiesLeft() + " penjaga lagi.", "bad");
+        return;
+      }
+      stepTo(nx, ny);
+      reachExit();
       return;
     }
-    hud();
+
+    if (e === "K") { stepTo(nx, ny); startQuiz("key", nx, ny); return; }
+    if (e === "G") { stepTo(nx, ny); startQuiz("enemy", nx, ny); return; }
+
+    if (e === "$") {
+      stepTo(nx, ny);
+      claim(K(S.level, ny, nx)).then(won => {
+        if (won) {
+          S.coins++;
+          burst(nx, ny, "#fde047", 8);
+          floatText(nx, ny, "+1", "#fde047");
+          hud();
+          sync();
+        }
+      });
+      return;
+    }
+
+    if (e === "C") {
+      stepTo(nx, ny);
+      claim(K(S.level, ny, nx)).then(won => {
+        if (won) {
+          S.hp = Math.min(MAX_HP, S.hp + 2);
+          S.coins += 5;
+          burst(nx, ny, "#f472b6", 18);
+          floatText(nx, ny, "+2 ♥", "#f87171");
+          msg("Peti berisi ramuan. Nyawa pulih dan +5 koin!", "good");
+          hud();
+          sync();
+        }
+      });
+      return;
+    }
+
+    stepTo(nx, ny);
   }
 
   /* ================= RENDERING ================= */
@@ -594,7 +731,7 @@
       ctx.fillStyle = "#facc15";
       ctx.fillRect(x + T * 0.42, y + T * 0.44, T * 0.16, T * 0.16);
     } else if (ch === "E") {
-      const open = S.enemiesLeft === 0;
+      const open = enemiesLeft() === 0;
       const pulse = 0.5 + 0.5 * Math.sin(S.time * 4);
       ctx.fillStyle = open ? "rgba(34,197,94," + (0.35 + 0.3 * pulse) + ")" : "rgba(239,68,68,0.25)";
       ctx.fillRect(x + T * 0.06, y + T * 0.06, T * 0.88, T * 0.88);
@@ -626,7 +763,7 @@
     }
   }
 
-  function drawPlayer(cx, cy, walking) {
+  function drawPlayer(cx, cy, walking, shirt, label) {
     const s = T;
     const bob = walking ? Math.sin(S.time * 22) * 2 : Math.sin(S.time * 3) * 1.2;
     const swing = walking ? Math.sin(S.time * 22) * 0.08 * s : 0;
@@ -642,7 +779,7 @@
     ctx.fillRect(cx - s * 0.3, cy - s * 0.1 + bob - swing * 0.5, s * 0.1, s * 0.26);
     ctx.fillRect(cx + s * 0.2, cy - s * 0.1 + bob + swing * 0.5, s * 0.1, s * 0.26);
 
-    ctx.fillStyle = "#2563eb";
+    ctx.fillStyle = shirt || "#2563eb";
     ctx.fillRect(cx - s * 0.2, cy - s * 0.12 + bob, s * 0.4, s * 0.28);
 
     ctx.fillStyle = "#fde047";
@@ -653,6 +790,16 @@
     ctx.fillRect(cx - s * 0.1, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
     ctx.fillRect(cx + s * 0.04, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
     ctx.fillRect(cx - s * 0.06, cy - s * 0.19 + bob, s * 0.12, s * 0.03);
+
+    if (label) {
+      ctx.font = "bold 11px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillText(label, cx + 1, cy - s * 0.46 + 1);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(label, cx, cy - s * 0.46);
+    }
   }
 
   function draw() {
@@ -668,15 +815,23 @@
 
     for (let r = 0; r < S.rows; r++) {
       for (let c = 0; c < S.cols; c++) {
-        const x = c * T, y = r * T, ch = S.grid[r][c];
+        const x = c * T, y = r * T, ch = eff(r, c);
         if (ch === "#") { drawWall(x, y, th); continue; }
         drawFloor(x, y, c, r, th);
         if (ch !== ".") drawObject(ch, x, y, c, r, th);
       }
     }
 
+    // Pemain lain di level yang sama
+    Object.keys(S.others).forEach(id => {
+      const p = S.others[id];
+      if (p && p.level === S.level && typeof p.x === "number") {
+        drawPlayer((p.x + 0.5) * T, (p.y + 0.5) * T, false, p.color, p.name || "?");
+      }
+    });
+
     const walking = Math.abs(S.px - S.vx) + Math.abs(S.py - S.vy) > 0.05;
-    drawPlayer((S.vx + 0.5) * T, (S.vy + 0.5) * T, walking);
+    drawPlayer((S.vx + 0.5) * T, (S.vy + 0.5) * T, walking, S.color, S.mode === "mp" ? S.name : "");
 
     for (const p of S.parts) {
       ctx.globalAlpha = Math.max(0, p.life);
@@ -719,12 +874,7 @@
 
       S.shake = Math.max(0, S.shake - dt * 2);
 
-      S.parts.forEach(p => {
-        p.x += p.vx * dt;
-        p.y += p.vy * dt;
-        p.vy += 260 * dt;
-        p.life -= dt;
-      });
+      S.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; });
       S.parts = S.parts.filter(p => p.life > 0);
 
       S.texts.forEach(t => { t.y -= 30 * dt; t.life -= dt * 0.9; });
@@ -738,6 +888,141 @@
     requestAnimationFrame(frame);
   }
 
+  /* ================= MULTIPLAYER ================= */
+  function mpAvailable() {
+    return !!(db && FIREBASE_CONFIG.databaseURL);
+  }
+
+  function renderPlayers(all) {
+    const box = $("plist");
+    box.innerHTML = "";
+    if (S.mode !== "mp") { box.hidden = true; return; }
+    box.hidden = false;
+    Object.keys(all).forEach(id => {
+      const p = all[id] || {};
+      const span = document.createElement("span");
+      span.className = "pchip";
+      span.style.borderColor = p.color || "#fff";
+      span.textContent = (id === S.uid ? "⭐ " : "") + (p.name || "?") +
+        " · ♥" + (p.hp || 0) + " · 🔑" + (p.keys || 0) + " · 🪙" + (p.coins || 0) +
+        (p.level !== S.level ? " · L" + ((p.level || 0) + 1) : "");
+      box.appendChild(span);
+    });
+  }
+
+  function attachListeners() {
+    const base = "rooms/" + S.room;
+
+    db.ref(base + "/taken").on("value", s => {
+      S.taken = s.val() || {};
+      hud();
+    });
+
+    db.ref(base + "/players").on("value", s => {
+      const all = s.val() || {};
+      S.others = {};
+      Object.keys(all).forEach(id => { if (id !== S.uid) S.others[id] = all[id]; });
+      renderPlayers(all);
+    });
+
+    db.ref(base + "/level").on("value", s => {
+      const L = s.val();
+      if (typeof L === "number" && L !== S.level && L < LEVELS.length) {
+        loadLevel(L);
+        msg("Level baru dimulai: " + LEVELS[L].name + ". " + LEVELS[L].hint, "good");
+      }
+    });
+
+    db.ref(base + "/winner").on("value", s => {
+      const w = s.val();
+      if (w && !S.over) {
+        S.over = true;
+        const won = w.u === S.uid;
+        panel(
+          won ? "🏆 Kamu Menang!" : "🏁 " + w.n + " Menang",
+          won ? "Kamu keluar dari labirin lebih dulu!" : "Dia keluar dari labirin lebih dulu. Coba lagi di room baru.",
+          "Kembali ke Lobi",
+          () => location.reload()
+        );
+      }
+    });
+  }
+
+  function setLobbyErr(text) { $("lerr").textContent = text; }
+
+  function getName() {
+    return ($("pname").value || "").trim().slice(0, 14) || "Pemain";
+  }
+
+  function genCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 5; i++) s += chars[rand(chars.length)];
+    return s;
+  }
+
+  function startSolo() {
+    S.mode = "solo";
+    S.room = null;
+    S.name = getName();
+    S.color = PALETTE[rand(PALETTE.length)];
+    S.started = true;
+    S.hp = MAX_HP;
+    S.keys = 0;
+    S.coins = 0;
+    S.taken = {};
+    $("lobby").hidden = true;
+    loadLevel(0);
+  }
+
+  function enterRoom(code) {
+    S.mode = "mp";
+    S.room = code;
+    S.uid = "u" + Math.random().toString(36).slice(2, 10);
+    S.name = getName();
+    S.color = PALETTE[rand(PALETTE.length)];
+    S.hp = MAX_HP;
+    S.keys = 0;
+    S.coins = 0;
+
+    db.ref("rooms/" + code + "/level").once("value").then(s => {
+      const lvl = typeof s.val() === "number" ? s.val() : 0;
+      S.started = true;
+      loadLevel(lvl);
+
+      const me = ref("players/" + S.uid);
+      me.onDisconnect().remove();
+      return me.set({
+        name: S.name, color: S.color,
+        x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level
+      });
+    }).then(() => {
+      attachListeners();
+      $("lobby").hidden = true;
+      msg("Terhubung ke room " + code + ". Bagikan kodenya ke temanmu!", "good");
+    }).catch(err => setLobbyErr("Gagal masuk room: " + err.message));
+  }
+
+  function createRoom() {
+    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
+    const code = genCode();
+    db.ref("rooms/" + code).set({ level: 0, created: Date.now() })
+      .then(() => enterRoom(code))
+      .catch(err => setLobbyErr("Gagal membuat room: " + err.message));
+  }
+
+  function joinRoom() {
+    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
+    const code = ($("pcode").value || "").trim().toUpperCase();
+    if (!code) return setLobbyErr("Masukkan kode room.");
+    db.ref("rooms/" + code).once("value")
+      .then(s => {
+        if (!s.exists()) setLobbyErr("Room tidak ditemukan.");
+        else enterRoom(code);
+      })
+      .catch(err => setLobbyErr("Gagal mencari room: " + err.message));
+  }
+
   /* ================= INPUT ================= */
   const KEY_MAP = {
     ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
@@ -746,6 +1031,7 @@
   };
 
   document.addEventListener("keydown", e => {
+    if (e.target && (e.target.tagName === "INPUT")) return;
     const dir = KEY_MAP[e.key];
     if (dir) { e.preventDefault(); move(dir); }
   });
@@ -763,19 +1049,32 @@
     else move(dy > 0 ? "down" : "up");
   });
 
+  $("bSolo").addEventListener("click", startSolo);
+  $("bCreate").addEventListener("click", createRoom);
+  $("bJoin").addEventListener("click", joinRoom);
+
   /* ================= BOOT ================= */
   try {
-    startGame();
+    if (window.firebase && FIREBASE_CONFIG.databaseURL) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.database();
+    }
   } catch (err) {
     showError(err);
   }
+
+  if (!mpAvailable()) {
+    $("bCreate").disabled = true;
+    $("bJoin").disabled = true;
+    $("lnote").textContent = "Multiplayer belum aktif. Isi FIREBASE_CONFIG untuk mengaktifkannya. Mode sendiri tetap bisa dimainkan.";
+  }
+
+  $("title").textContent = "Pilih mode untuk mulai";
   requestAnimationFrame(frame);
 
   try {
     (window.adsbygoogle = window.adsbygoogle || []).push({});
-  } catch (err) {
-    /* iklan belum siap atau diblokir; permainan tetap berjalan */
-  }
+  } catch (err) { /* iklan belum siap; permainan tetap berjalan */ }
 })();
 </script>
 </body>
