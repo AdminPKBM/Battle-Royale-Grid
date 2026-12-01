@@ -2,165 +2,207 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0b1020">
-<meta name="description" content="Design Quest: petualangan labirin bertema istilah desain grafis. Kumpulkan kunci, kalahkan penjaga dengan jawaban yang benar, dan keluar dari labirin.">
-<title>Design Quest · Petualangan Istilah Desain Grafis</title>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4454451699877502" crossorigin="anonymous"></script>
+<meta name="description" content="Informatika Quest: petualangan blok bertema Informatika SMK kelas X. Ambil kunci lewat soal, kalahkan penjaga, dan bermain multiplayer hingga 40 orang.">
+<title>Informatika Quest · Multiplayer</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
+  [hidden] { display: none !important; }
   :root {
     --bg1: #0b1020; --bg2: #1a1f3d;
-    --glass: rgba(255,255,255,0.06); --border: rgba(255,255,255,0.12);
+    --glass: rgba(255,255,255,0.06); --glass2: rgba(255,255,255,0.1);
+    --border: rgba(255,255,255,0.14);
     --text: #e5e7eb; --muted: #9ca3af;
-    --accent: #7c5cff; --accent2: #22d3ee; --ok: #22c55e; --bad: #ef4444; --gold: #facc15;
+    --ok: #22c55e; --bad: #ef4444;
+    --out: cubic-bezier(.22, 1, .36, 1);
+    --back: cubic-bezier(.34, 1.56, .64, 1);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; color: var(--text);
     font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background:
-      radial-gradient(1000px 500px at 0% -10%, rgba(124,92,255,0.35), transparent 60%),
-      radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.25), transparent 55%),
+      radial-gradient(900px 500px at 0% -10%, rgba(56,189,248,0.3), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(168,85,247,0.22), transparent 55%),
       linear-gradient(160deg, var(--bg1), var(--bg2));
     background-attachment: fixed;
-    display: flex; justify-content: center; padding: 20px 14px 40px;
+    display: flex; justify-content: center; padding: 16px 12px 40px;
     -webkit-tap-highlight-color: transparent;
   }
-  .app { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+  .app { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
+
   header { text-align: center; }
   h1 {
-    margin: 4px 0 2px; font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 800; letter-spacing: -0.02em;
-    background: linear-gradient(90deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin: 2px 0 0; font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 900; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #7dd3fc, #a5f3fc, #c4b5fd);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .sub { margin: 0; color: var(--muted); font-size: 0.85rem; }
+  #title { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
 
-  .card {
-    background: var(--glass); border: 1px solid var(--border); border-radius: 16px;
-    padding: 14px 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  .hud { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .chip {
+    background: var(--glass); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 12px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    transition: transform .18s var(--out), filter .2s;
   }
-  .stats { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-  .pill {
-    background: var(--glass); border: 1px solid var(--border); padding: 6px 14px;
-    border-radius: 999px; font-size: 0.85rem; font-weight: 600;
-  }
-  .pill b { color: #fff; }
+  .chip b { color: #fff; font-size: 0.95rem; }
+  #hp { color: #f87171; letter-spacing: 1px; }
+  .chip.bump b { animation: bump .35s var(--back); }
 
-  #log {
-    margin: 0; min-height: 48px; text-align: center; font-size: 0.95rem;
-    color: #fde68a; font-weight: 500; display: flex; align-items: center; justify-content: center;
-  }
-  #log.good { color: #86efac; }
-  #log.bad { color: #fca5a5; }
+  .hpbar { position: relative; height: 10px; background: rgba(255,255,255,.08); border-radius: 99px; overflow: hidden; }
+  .hpbar > div { position: absolute; inset: 0 auto 0 0; height: 100%; border-radius: 99px; }
+  #hpGhost { background: #fecaca; transition: width .8s ease-out .35s; }
+  #hpMain  { background: linear-gradient(90deg, #ef4444, #f97316); transition: width .25s ease-out; }
 
-  #map {
-    display: grid; gap: 3px; width: 100%; aspect-ratio: 1 / 1; padding: 8px;
-    background: var(--glass); border: 1px solid var(--border); border-radius: 18px;
-  }
-  .t {
-    border-radius: 6px; display: flex; align-items: center; justify-content: center;
-    font-size: clamp(14px, 4.2vw, 20px); user-select: none; position: relative;
-  }
-  .t.wall { background: #0f1530; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04); }
-  .t.floor { background: rgba(255,255,255,0.05); }
-  .t.start { background: rgba(34,211,238,0.12); }
-  .t.exit { background: rgba(34,197,94,0.18); box-shadow: inset 0 0 0 2px rgba(34,197,94,0.5); }
-  .t.exit.locked { background: rgba(239,68,68,0.12); box-shadow: inset 0 0 0 2px rgba(239,68,68,0.4); }
-  .t.enemy { background: rgba(239,68,68,0.15); }
-  .t.player {
-    background: rgba(249,115,22,0.22);
-    box-shadow: inset 0 0 0 2px rgba(249,115,22,0.8), 0 0 16px rgba(249,115,22,0.45);
-    animation: bob 1.4s ease-in-out infinite;
-  }
-  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  .card { background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; }
+  .board { font-size: 0.8rem; display: flex; flex-direction: column; gap: 4px; }
+  .board .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .board .me { color: #fde047; font-weight: 700; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+  .muted { color: var(--muted); }
 
-  .ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
+  .stage { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.45); background: #0a1020; }
+  #cv { display: block; width: 100%; height: auto; touch-action: none; cursor: pointer; filter: contrast(1.06) saturate(1.12); }
+  .tint { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; transition: background 1s ease; }
+
+  #msg {
+    margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center;
+    text-align: center; font-size: 0.95rem; font-weight: 600; color: #fde68a;
+    padding: 8px 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border);
+  }
+  #msg.good { color: #86efac; }
+  #msg.bad { color: #fca5a5; }
+
+  #errbox {
+    background: rgba(239,68,68,0.15); border: 1px solid var(--bad); color: #fecaca;
+    border-radius: 12px; padding: 10px 12px; font-size: 0.85rem; word-break: break-word;
+  }
+
+  .ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 230px; margin: 0 auto; }
   .dp {
-    background: var(--glass); border: 1px solid var(--border); color: var(--text);
-    border-radius: 12px; padding: 14px 0; font-size: 1.2rem; cursor: pointer;
-    user-select: none; transition: transform 0.1s, background 0.2s;
+    background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+    border: 1px solid var(--border); color: var(--text); border-radius: 14px;
+    padding: 14px 0; font-size: 1.15rem; cursor: pointer; user-select: none;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.3); transition: transform .18s var(--out), filter .2s;
   }
-  .dp:active { transform: scale(0.94); background: rgba(255,255,255,0.14); }
-  .dp.empty { visibility: hidden; }
+  .dp:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.1); }
+  .dp:active { transform: translateY(2px) scale(.95); transition-duration: .06s; }
 
-  .btn {
-    align-self: center; background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16;
-    border: none; padding: 12px 28px; border-radius: 12px; font-weight: 800; font-size: 0.95rem;
-    cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
-  }
-  .btn[hidden] { display: none; }
-
-  .modal {
-    position: fixed; inset: 0; background: rgba(5,8,20,0.7); display: flex;
-    align-items: center; justify-content: center; padding: 16px; z-index: 10;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  }
-  .modal[hidden] { display: none; }
-  .box {
-    width: 100%; max-width: 420px; background: #141a33; border: 1px solid var(--border);
-    border-radius: 18px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-    animation: pop 0.25s ease;
-  }
-  .box h2 { margin: 0 0 6px; font-size: 1.15rem; color: #fca5a5; }
-  .box p { margin: 0 0 14px; font-weight: 600; line-height: 1.4; }
-  .opt {
-    display: block; width: 100%; margin-bottom: 8px; text-align: left; padding: 12px 14px;
-    background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 12px;
-    color: var(--text); font-size: 0.95rem; cursor: pointer; transition: background 0.2s;
-  }
-  .opt:hover { background: rgba(124,92,255,0.25); }
-  .opt:disabled { cursor: default; }
-  .opt.right { background: rgba(34,197,94,0.3); border-color: var(--ok); }
-  .opt.wrong { background: rgba(239,68,68,0.3); border-color: var(--bad); }
-
+  .info { text-align: center; font-size: 0.8rem; color: var(--muted); }
+  .info b { color: #fff; }
   .ad-wrap { min-height: 100px; }
 
-  .intro { font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; margin: 0; }
+  .overlay {
+    position: fixed; inset: 0; background: rgba(5,8,20,0.72);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); overflow-y: auto;
+    animation: fade .25s ease both;
+  }
+  #lobby { z-index: 30; }
+  .box {
+    width: 100%; max-width: 400px; background: linear-gradient(180deg, #171e3d, #10162e);
+    border: 1px solid var(--border); border-radius: 20px; padding: 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55); animation: rise .45s var(--back) both;
+  }
+  .box h2 { margin: 0 0 4px; font-size: 1.1rem; color: #fca5a5; }
+  .box p { margin: 0 0 12px; font-weight: 600; line-height: 1.45; }
+  .hintp { font-weight: 500 !important; font-size: 0.85rem; color: var(--muted); }
 
-  @keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  .opt {
+    display: block; width: 100%; margin-bottom: 8px; text-align: left; padding: 12px 14px;
+    background: var(--glass2); border: 1px solid var(--border); border-radius: 12px;
+    color: var(--text); font-size: 0.95rem; cursor: pointer;
+    transition: background .25s, transform .18s var(--out), filter .2s;
+  }
+  .opt:hover:not(:disabled) { background: rgba(56,189,248,0.25); transform: translateY(-2px) scale(1.01); }
+  .opt:active:not(:disabled) { transform: scale(0.97); transition-duration: .06s; }
+  .opt:disabled { cursor: default; }
+  .opt.right { background: rgba(34,197,94,0.3); border-color: var(--ok); animation: yep .5s var(--back); }
+  .opt.wrong { background: rgba(239,68,68,0.3); border-color: var(--bad); animation: nope .4s; }
+
+  .btn {
+    display: block; width: 100%; margin-bottom: 8px; background: linear-gradient(135deg, #22c55e, #10b981);
+    color: #052e16; border: none; padding: 12px; border-radius: 12px; font-weight: 800;
+    font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
+    transition: transform .18s var(--out), filter .2s;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); filter: brightness(1.08); }
+  .btn:active:not(:disabled) { transform: translateY(1px) scale(.96); transition-duration: .06s; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn2 { background: linear-gradient(135deg, #0ea5e9, #8b5cf6); color: #fff; box-shadow: 0 8px 22px rgba(14,165,233,0.35); }
+
+  .inp {
+    display: block; width: 100%; margin-bottom: 8px; padding: 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 0.95rem; outline: none;
+  }
+  .inp:focus { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56,189,248,.2); }
+  .sep { text-align: center; font-size: 0.8rem; color: var(--muted); margin: 12px 0; }
+  .err { color: #fca5a5 !important; font-size: 0.85rem; min-height: 1em; }
+  .note { color: var(--muted) !important; font-size: 0.8rem; }
+
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 10px 0; font-size: 0.9rem; }
+  .set-row input[type=range] { flex: 1; accent-color: #38bdf8; }
+  .set-row label { min-width: 90px; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.92); } }
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  @keyframes nope { 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(3px); } }
+  @keyframes yep { 0% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
 
 <div class="app">
   <header>
-    <h1>Design Quest</h1>
-    <p class="sub">Petualangan labirin istilah desain grafis</p>
+    <h1>Informatika Quest</h1>
+    <p id="title">Memuat...</p>
   </header>
 
-  <div class="card">
-    <p class="intro">
-      Kamu adalah desainer muda yang tersesat di Labirin Visualia. Kumpulkan <b>2 kunci</b>
-      dan lewati penjaga dengan menjawab soal tentang istilah desain. Jawaban salah
-      mengurangi nyawa. Temukan <b>🧰 peti</b> untuk memulihkan nyawa, lalu keluar lewat
-      <b>🚪 pintu</b>.
-    </p>
+  <div class="hud">
+    <div class="chip"><span>Nyawa</span><b id="hp">♥♥♥♥♥♥</b></div>
+    <div class="chip"><span>Koin</span><b id="coins">0</b></div>
+    <div class="chip"><span>Kunci</span><b id="keys">0</b></div>
+    <div class="chip"><span>Penjaga</span><b id="left">0</b></div>
   </div>
 
-  <div class="stats">
-    <span class="pill">❤️ <b id="hp">0</b>/<b id="maxhp">0</b></span>
-    <span class="pill">🔑 <b id="keys">0</b>/2</span>
-    <span class="pill">⚔️ <b id="xp">0</b></span>
+  <div class="hpbar"><div id="hpGhost"></div><div id="hpMain"></div></div>
+
+  <div class="card board" id="board" hidden>
+    <div class="row"><span>👥 Online <b id="online">0</b> / <span id="cap">40</span></span><span class="muted" id="roomCode"></span></div>
+    <div id="top5"></div>
   </div>
 
-  <p id="log"></p>
+  <div class="stage">
+    <canvas id="cv" width="480" height="360"></canvas>
+    <div class="tint" id="tint"></div>
+  </div>
 
-  <div id="map"></div>
+  <p id="msg">Memuat game…</p>
+  <div id="errbox" hidden></div>
 
   <div class="ctrl">
-    <span></span>
-    <button class="dp" data-d="up" aria-label="Atas">▲</button>
-    <span></span>
+    <span></span><button class="dp" data-d="up" aria-label="Atas">▲</button><span></span>
     <button class="dp" data-d="left" aria-label="Kiri">◀</button>
     <span></span>
     <button class="dp" data-d="right" aria-label="Kanan">▶</button>
-    <span></span>
-    <button class="dp" data-d="down" aria-label="Bawah">▼</button>
-    <span></span>
+    <span></span><button class="dp" data-d="down" aria-label="Bawah">▼</button><span></span>
   </div>
 
-  <button class="btn" id="restart" hidden>Mulai Ulang</button>
+  <div class="card info">
+    Desktop: panah atau WASD. HP: tombol ▲▼◀▶ atau geser di peta.
+    <br>Rekor koin di browser ini: <b id="best">0</b>
+    · <button class="btn btn2" id="bSettings" style="display:inline-block;width:auto;padding:6px 12px;margin:6px 0 0;font-size:.8rem">⚙️ Pengaturan</button>
+  </div>
 
   <div class="card ad-wrap">
     <ins class="adsbygoogle"
@@ -172,206 +214,1494 @@
   </div>
 </div>
 
-<div class="modal" id="modal" hidden>
+<!-- Lobi: pilih mode -->
+<div class="overlay" id="lobby">
   <div class="box">
-    <h2 id="enemyName"></h2>
+    <h2 style="color:#fff">Pilih Mode</h2>
+    <p>Masukkan nama, lalu pilih cara bermain.</p>
+    <input class="inp" id="pname" maxlength="14" placeholder="Nama kamu">
+    <button class="btn" id="bSolo">🎮 Main Sendiri</button>
+    <div class="sep">— Multiplayer (maks. 40 pemain per room) —</div>
+    <button class="btn btn2" id="bCreate">➕ Buat Room Baru</button>
+    <input class="inp" id="pcode" maxlength="5" placeholder="Kode room, misal K7QWE" style="text-transform:uppercase">
+    <button class="btn btn2" id="bJoin">🚪 Gabung Room</button>
+    <p class="err" id="lerr"></p>
+    <p class="note" id="lnote"></p>
+  </div>
+</div>
+
+<!-- Pengaturan -->
+<div class="overlay" id="settings" hidden>
+  <div class="box">
+    <h2 style="color:#fff">Pengaturan</h2>
+    <div class="set-row"><label>Efek suara</label><input type="range" id="sfxVol" min="0" max="100" value="60"></div>
+    <div class="set-row"><label>Musik</label><input type="range" id="musVol" min="0" max="100" value="45"></div>
+    <div class="set-row"><label>Ambient</label><input type="range" id="ambVol" min="0" max="100" value="50"></div>
+    <label class="toggle"><input type="checkbox" id="reduceFx"> Kurangi efek (shake & bloom)</label>
+    <p class="note" style="margin-top:12px">Pengaturan disimpan di browser ini.</p>
+    <button class="btn" id="sClose">Tutup</button>
+  </div>
+</div>
+
+<!-- Soal -->
+<div class="overlay" id="quiz" hidden>
+  <div class="box">
+    <h2 id="qName"></h2>
     <p id="qText"></p>
-    <div id="opts"></div>
+    <p class="hintp" id="qHint"></p>
+    <div id="qOpts"></div>
+  </div>
+</div>
+
+<!-- Panel hasil / level -->
+<div class="overlay" id="panel" hidden>
+  <div class="box">
+    <h2 id="pTitle"></h2>
+    <p id="pText"></p>
+    <button class="btn" id="pBtn"></button>
   </div>
 </div>
 
 <script>
-const MAP_ROWS = [
-  "#########",
-  "#S..G...#",
-  "#.###.#.#",
-  "#.#K..#G#",
-  "#.#.#.#.#",
-  "#G..#...#",
-  "###.#.###",
-  "#C..G.K.#",
-  "#######E#"
-];
+(function () {
+  "use strict";
 
-const ENEMIES = ["Penjaga Kerning", "Bos Tracking", "Penjaga Leading", "Monster CMYK", "Penjaga Grid"];
-const KEYS_NEEDED = 2;
-const START_HP = 5;
+  /* ================= KONFIGURASI FIREBASE =================
+     Isi dengan data dari Firebase Console (Project settings → Your apps → Config). */
+  const FIREBASE_CONFIG = {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",   // contoh: https://nama-proyek-default-rtdb.firebaseio.com
+    projectId: "",
+    appId: ""
+  };
 
-const QUESTIONS = [
-  { q: "Jarak antara dua huruf tertentu disebut?", o: ["Kerning", "Tracking", "Leading", "Baseline"], a: 0 },
-  { q: "Jarak keseluruhan antarhuruf dalam satu blok teks disebut?", o: ["Kerning", "Tracking", "Leading", "Ascender"], a: 1 },
-  { q: "Jarak vertikal antarbaris teks disebut?", o: ["Kerning", "Tracking", "Leading", "X-height"], a: 2 },
-  { q: "Model warna yang digunakan untuk cetak?", o: ["RGB", "CMYK", "HSL", "Lab"], a: 1 },
-  { q: "Model warna yang digunakan untuk layar?", o: ["CMYK", "Pantone", "RGB", "Grayscale"], a: 2 },
-  { q: "Prinsip yang mengatur tingkat kepentingan elemen secara visual?", o: ["Hierarki visual", "Kerning", "Bleed", "Gutter"], a: 0 },
-  { q: "Area tambahan di tepi halaman untuk potongan cetak disebut?", o: ["Bleed", "Kerning", "Gutter", "Serif"], a: 0 },
-  { q: "Huruf yang memiliki kaki kecil di ujung garis disebut?", o: ["Sans serif", "Serif", "Script", "Display"], a: 1 },
-  { q: "Sistem garis bantu untuk menata layout disebut?", o: ["Grid", "Kerning", "Gamut", "Stroke"], a: 0 },
-  { q: "Kontras tinggi antara teks dan latar umumnya bertujuan untuk?", o: ["Keterbacaan", "Dekorasi saja", "Menyembunyikan teks", "Mengurangi fokus"], a: 0 }
-];
+  /* ================= PENGATURAN ================= */
+  const T = 40;
+  const MAX_HP = 6;
+  const RESPAWN_HP = 3;
+  const ROOM_CAP = 40;
+  const SYNC_MS = 150;
+  const STALE_MS = 30000;
+  const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+  const ENEMY_NAMES = ["Penjaga Bit", "Slime RAM", "Robot Biner", "Monster Malware", "Bos Jaringan"];
+  const PALETTE = [
+    "#2563eb", "#db2777", "#16a34a", "#9333ea", "#ea580c", "#0891b2",
+    "#ca8a04", "#dc2626", "#4f46e5", "#0d9488", "#c026d3", "#65a30d"
+  ];
 
-const $ = id => document.getElementById(id);
-const rows = MAP_ROWS.length, cols = MAP_ROWS[0].length;
-const DIRS = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
-const ICON = { "#": "", ".": "", S: "", E: "🚪", K: "🔑", C: "🧰", G: "👾" };
-
-let grid, px, py, hp, keys, xp, busy, over;
-
-function reset() {
-  grid = MAP_ROWS.map(r => r.split(""));
-  for (let y = 0; y < rows; y++)
-    for (let x = 0; x < cols; x++)
-      if (grid[y][x] === "S") { px = x; py = y; grid[y][x] = "."; }
-  hp = START_HP; keys = 0; xp = 0; busy = false; over = false;
-  $("restart").hidden = true;
-  $("modal").hidden = true;
-  say("Kamu tiba di Labirin Visualia. Cari kunci dan hati-hati dengan para penjaga.");
-  render();
-}
-
-function say(text, cls = "") {
-  const el = $("log");
-  el.className = cls;
-  el.textContent = text;
-}
-
-function render() {
-  $("hp").textContent = hp;
-  $("maxhp").textContent = START_HP;
-  $("keys").textContent = keys;
-  $("xp").textContent = xp;
-
-  const exitLocked = keys < KEYS_NEEDED;
-  let html = "";
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const ch = grid[y][x];
-      let cls = "t", icon = "";
-      if (x === px && y === py) { cls += " player"; icon = "🧑‍🎨"; }
-      else if (ch === "#") cls += " wall";
-      else if (ch === "G") { cls += " enemy"; icon = ICON.G; }
-      else if (ch === "K") { cls += " floor"; icon = ICON.K; }
-      else if (ch === "C") { cls += " floor"; icon = ICON.C; }
-      else if (ch === "E") { cls += " exit" + (exitLocked ? " locked" : ""); icon = ICON.E; }
-      else cls += " floor";
-      html += `<div class="${cls}">${icon}</div>`;
+  /*
+    # dinding  . lantai  S mulai  E portal  D pintu (butuh kunci)
+    K kunci (soal)  $ koin  C peti  G penjaga (soal)
+  */
+  const LEVELS = [
+    {
+      name: "Lab Perangkat",
+      hint: "Ambil kunci 🔑 lalu jawab soal Informatika. Kalahkan semua penjaga sebelum keluar lewat portal.",
+      theme: { a: "#38bdf8", b: "#0ea5e9", wall: "#64748b", top: "#e2e8f0", side: "#334155", glow: "#7dd3fc", door: "#1e3a8a" },
+      tint: "linear-gradient(180deg, rgba(56,189,248,.35), rgba(15,23,42,.5))",
+      rows: [
+        "###########",
+        "#S..$..G..#",
+        "#.###.###.#",
+        "#.#...K.#.#",
+        "#.#.###.#.#",
+        "#...$.G...#",
+        "#.#.#.###.#",
+        "#.#C#.....#",
+        "#.###...D.#",
+        "#...G.$..E#",
+        "###########"
+      ]
+    },
+    {
+      name: "Jaringan Kota",
+      hint: "Penjaga makin banyak. Peti C memulihkan nyawa.",
+      theme: { a: "#818cf8", b: "#6366f1", wall: "#a78bfa", top: "#ddd6fe", side: "#4c1d95", glow: "#c4b5fd", door: "#312e81" },
+      tint: "linear-gradient(180deg, rgba(129,140,248,.35), rgba(30,27,75,.5))",
+      rows: [
+        "#############",
+        "#S...#......#",
+        "#.###.#####.#",
+        "#.....$#..G.#",
+        "###.###.#.###",
+        "#...#K....#.#",
+        "#.#.#.###.#.#",
+        "#.#...G.#$..#",
+        "#.#####.#.###",
+        "#C..D..G....#",
+        "#####E#######"
+      ]
+    },
+    {
+      name: "Pusat Data",
+      hint: "Level terakhir. Semua penjaga harus dikalahkan sebelum portal terbuka.",
+      theme: { a: "#34d399", b: "#10b981", wall: "#f472b6", top: "#fbcfe8", side: "#831843", glow: "#6ee7b7", door: "#064e3b" },
+      tint: "linear-gradient(180deg, rgba(251,191,36,.25), rgba(6,78,59,.45))",
+      rows: [
+        "###############",
+        "#S.....#.....G#",
+        "#.#####.#####.#",
+        "#.#...$.#.K...#",
+        "#.#.#####.###.#",
+        "#...G.....C..D#",
+        "#.###.#####.#.#",
+        "#.#...$.....#.#",
+        "#.#.###.###.#.#",
+        "#G.........E..#",
+        "###############"
+      ]
     }
-  }
-  $("map").style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-  $("map").innerHTML = html;
-}
+  ];
 
-function move(dir) {
-  if (busy || over) return;
-  const [dx, dy] = DIRS[dir];
-  const nx = px + dx, ny = py + dy;
-  if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return;
-  if (grid[ny][nx] === "#") return;
+  const QUESTIONS = [
+    { q: "Perangkat lunak yang dibuat untuk membantu pengguna menyelesaikan tugas tertentu disebut?", o: ["Sistem operasi", "Perangkat lunak aplikasi", "Firmware", "Driver"], a: 1 },
+    { q: "Perangkat lunak yang mengatur dan mengelola sumber daya perangkat keras disebut?", o: ["Sistem operasi", "Aplikasi", "Utilitas", "Browser"], a: 0 },
+    { q: "Lisensi perangkat lunak yang gratis dan kode sumbernya dapat dibuka serta diubah disebut?", o: ["Freeware", "Open source", "Shareware", "Trial"], a: 1 },
+    { q: "Satuan data terkecil di komputer adalah?", o: ["Byte", "Bit", "Kilobyte", "Nibble"], a: 1 },
+    { q: "Satu byte sama dengan berapa bit?", o: ["4 bit", "8 bit", "16 bit", "10 bit"], a: 1 },
+    { q: "Perangkat yang berfungsi untuk memasukkan data ke komputer adalah?", o: ["Monitor", "Printer", "Keyboard", "Speaker"], a: 2 },
+    { q: "Perangkat yang berfungsi menampilkan hasil pemrosesan komputer adalah?", o: ["Mouse", "Scanner", "Monitor", "Keyboard"], a: 2 },
+    { q: "Komponen yang disebut otak komputer dan melakukan perhitungan adalah?", o: ["RAM", "CPU", "Harddisk", "Motherboard"], a: 1 },
+    { q: "Memori sementara yang isinya hilang saat listrik mati disebut?", o: ["ROM", "RAM", "Harddisk", "Flashdisk"], a: 1 },
+    { q: "Sistem bilangan yang hanya menggunakan angka 0 dan 1 disebut?", o: ["Desimal", "Biner", "Oktal", "Heksadesimal"], a: 1 },
+    { q: "Hasil konversi bilangan desimal 10 ke biner adalah?", o: ["1100", "1010", "1001", "0110"], a: 1 },
+    { q: "Bahasa pemrograman visual berbasis blok yang populer untuk pemula adalah?", o: ["Scratch", "Assembly", "COBOL", "Fortran"], a: 0 },
+    { q: "Jenis data yang digunakan untuk menyimpan teks dalam pemrograman adalah?", o: ["Integer", "String", "Boolean", "Float"], a: 1 },
+    { q: "Jaringan komputer yang mencakup wilayah sangat luas, misalnya antarkota atau antarnegara, disebut?", o: ["LAN", "WAN", "PAN", "MAN"], a: 1 },
+    { q: "Perangkat yang meneruskan data antarjaringan yang berbeda disebut?", o: ["Hub", "Router", "Repeater", "Kabel UTP"], a: 1 },
+    { q: "Ekstensi file dokumen teks Microsoft Word adalah?", o: [".pdf", ".docx", ".xlsx", ".pptx"], a: 1 },
+    { q: "Perangkat lunak berbahaya yang menyusup ke sistem untuk merusak atau mencuri data disebut?", o: ["Malware", "Firmware", "Freeware", "Middleware"], a: 0 },
+    { q: "Jenis memori yang berisi program dasar dan tidak hilang saat listrik mati adalah?", o: ["RAM", "Cache", "ROM", "Register"], a: 2 },
+    { q: "Komponen yang menghubungkan semua perangkat keras komputer agar dapat berkomunikasi adalah?", o: ["Motherboard", "Keyboard", "Printer", "Router"], a: 0 }
+  ];
 
-  px = nx; py = ny;
-  const ch = grid[py][px];
+  /* ================= ELEMENTS & STATE ================= */
+  const $ = id => document.getElementById(id);
+  const cv = $("cv");
+  const ctx = cv.getContext("2d");
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
 
-  if (ch === "K") {
-    keys++;
-    grid[py][px] = ".";
-    say(`Kamu menemukan kunci! (${keys}/${KEYS_NEEDED})`, "good");
-  } else if (ch === "C") {
-    const before = hp;
-    hp = Math.min(START_HP, hp + 2);
-    grid[py][px] = ".";
-    say(hp > before ? "Peti berisi ramuan. Nyawa dipulihkan!" : "Peti kosong. Nyawa kamu sudah penuh.", "good");
-  } else if (ch === "G") {
-    openQuiz(px, py);
-    return;
-  } else if (ch === "E") {
-    if (keys >= KEYS_NEEDED) return win();
-    say(`Pintu terkunci. Kamu butuh ${KEYS_NEEDED} kunci untuk keluar.`, "bad");
-  } else {
-    say("Terus melangkah...");
-  }
-  render();
-}
+  let db = null;
 
-function openQuiz(x, y) {
-  busy = true;
-  const name = ENEMIES[(x * 7 + y * 3) % ENEMIES.length];
-  const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
-  const options = q.o.map((text, i) => ({ text, ok: i === q.a }));
-  for (let i = options.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [options[i], options[j]] = [options[j], options[i]];
-  }
+  const S = {
+    mode: "solo",
+    room: null, uid: null, name: "Pemain", color: "#2563eb",
+    started: false, over: false, busy: false, quizOpen: false,
+    level: 0, base: [], rows: 0, cols: 0,
+    spawn: { c: 1, r: 1 }, px: 1, py: 1, vx: 1, vy: 1, prevX: 1, prevY: 1,
+    hp: MAX_HP, keys: 0, coins: 0,
+    enemyCells: [], taken: {}, others: {}, roster: {},
+    quizKind: null, quizCell: null, bag: [],
+    lastSync: 0, dirty: false,
+    time: 0, parts: [], texts: []
+  };
 
-  $("enemyName").textContent = "⚔️ " + name + " menghadang!";
-  $("qText").textContent = q.q;
-  const wrap = $("opts");
-  wrap.innerHTML = "";
-  options.forEach(opt => {
-    const b = document.createElement("button");
-    b.className = "opt";
-    b.textContent = opt.text;
-    b.addEventListener("click", () => answer(opt, x, y, wrap));
-    wrap.appendChild(b);
-  });
-  $("modal").hidden = false;
-}
+  /* ================= HELPERS ================= */
+  const rand = n => Math.floor(Math.random() * n);
+  const rnd = (a, b) => a + Math.random() * (b - a);
 
-function answer(opt, x, y, wrap) {
-  [...wrap.children].forEach(b => b.disabled = true);
-  const chosen = [...wrap.children].find(b => b.textContent === opt.text);
-  const correctBtn = [...wrap.children].find(b => b.textContent !== undefined && b !== chosen && false);
-
-  if (opt.ok) {
-    chosen.classList.add("right");
-    xp++;
-    grid[y][x] = ".";
-  } else {
-    chosen.classList.add("wrong");
-    hp--;
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = rand(i + 1);
+      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+    }
+    return a;
   }
 
-  setTimeout(() => {
-    $("modal").hidden = true;
-    busy = false;
-    if (opt.ok) {
-      say("Benar! Penjaga terkalahkan.", "good");
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+  }
+
+  const K = (lvl, r, c) => "L" + lvl + "_" + r + "_" + c;
+  const ref = path => db.ref("rooms/" + S.room + "/" + path);
+
+  function bestVal() {
+    try { return Number(localStorage.getItem("iq-best")) || 0; } catch (e) { return 0; }
+  }
+  function saveBest() {
+    try { if (S.coins > bestVal()) localStorage.setItem("iq-best", String(S.coins)); } catch (e) {}
+  }
+
+  function loadSettings() {
+    const d = { sfx: 60, mus: 45, amb: 50, reduce: false };
+    try { return Object.assign(d, JSON.parse(localStorage.getItem("iq-settings") || "{}")); } catch (e) { return d; }
+  }
+  function saveSettings() {
+    try { localStorage.setItem("iq-settings", JSON.stringify(SET)); } catch (e) {}
+  }
+  const SET = loadSettings();
+
+  function showError(err) {
+    const box = $("errbox");
+    box.hidden = false;
+    box.textContent = "Ada masalah: " + (err && err.message ? err.message : String(err));
+    console.error(err);
+  }
+  window.addEventListener("error", e => showError(e.error || e.message));
+  window.addEventListener("unhandledrejection", e => showError(e.reason));
+
+  function msg(text, cls) {
+    const el = $("msg");
+    el.className = cls || "";
+    el.textContent = text;
+  }
+
+  function enemiesLeft() {
+    return S.enemyCells.filter(([r, c]) => !S.taken[K(S.level, r, c)]).length;
+  }
+
+  function eff(r, c) {
+    if (!S.base.length) return "#";
+    const ch = S.base[r][c];
+    if (ch === "S") return ".";
+    if ("KD$CG".indexOf(ch) >= 0 && S.taken[K(S.level, r, c)]) return ".";
+    return ch;
+  }
+
+  let lastCoins = -1, lastKeys = -1, lastLeft = -1;
+  function bump(el) {
+    el.classList.remove("bump");
+    void el.offsetWidth;
+    el.classList.add("bump");
+  }
+
+  function hud() {
+    $("hp").textContent = "♥".repeat(Math.max(0, S.hp)) + "♡".repeat(Math.max(0, MAX_HP - S.hp));
+    const pct = Math.max(0, S.hp / MAX_HP) * 100 + "%";
+    $("hpMain").style.width = pct;
+    $("hpGhost").style.width = pct;
+
+    if (S.coins !== lastCoins) { $("coins").textContent = S.coins; bump($("coins").parentElement); lastCoins = S.coins; }
+    if (S.keys !== lastKeys) { $("keys").textContent = S.keys; bump($("keys").parentElement); lastKeys = S.keys; }
+    const left = enemiesLeft();
+    if (left !== lastLeft) { $("left").textContent = left; lastLeft = left; }
+
+    $("best").textContent = Math.max(bestVal(), S.coins);
+    const lv = "Level " + (S.level + 1) + " · " + LEVELS[S.level].name;
+    $("title").textContent = S.mode === "mp" ? "Room " + S.room + " · " + lv : lv;
+  }
+
+  function panel(title, text, btnText, onClick) {
+    S.busy = true;
+    $("pTitle").textContent = title;
+    $("pText").textContent = text;
+    $("pBtn").textContent = btnText;
+    $("pBtn").onclick = () => { $("panel").hidden = true; S.busy = false; onClick(); };
+    $("panel").hidden = false;
+  }
+
+  function claim(k) {
+    if (S.mode === "solo") {
+      if (S.taken[k]) return Promise.resolve(false);
+      S.taken[k] = true;
+      return Promise.resolve(true);
+    }
+    return new Promise(resolve => {
+      ref("taken/" + k).transaction(v => (v ? undefined : true), (err, committed) => {
+        resolve(!err && !!committed);
+      });
+    });
+  }
+
+  /* ================= JUICE: shake, hit-stop, squash, partikel, teks ================= */
+  const Juice = (() => {
+    const MAX_PARTS = 400;
+    const ease = {
+      outCubic: t => 1 - Math.pow(1 - t, 3),
+      outBack: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
+    };
+    let shake = 0, hitStop = 0, flash = 0, parts = [], texts = [];
+
+    const spring = () => ({ x: 1, v: 0 });
+    const body = () => ({ sx: spring(), sy: spring() });
+    const pose = (b, sx, sy) => { b.sx.x = sx; b.sx.v = 0; b.sy.x = sy; b.sy.v = 0; };
+    function springStep(s, dt, k = 220, d = 15) {
+      s.v += ((1 - s.x) * k - s.v * d) * dt;
+      s.x += s.v * dt;
+    }
+    const bodyStep = (b, dt) => { springStep(b.sx, dt); springStep(b.sy, dt); };
+
+    const reduced = () => SET.reduce;
+    function addShake(p) { if (reduced()) p *= 0.25; shake = Math.min(14, Math.max(shake, p)); }
+    function addHitStop(sec) { if (!reduced()) hitStop = Math.max(hitStop, sec); }
+    function addFlash(a) { flash = Math.max(flash, reduced() ? a * 0.3 : a); }
+
+    function step(realDt) {
+      let sim = realDt;
+      if (hitStop > 0) { hitStop -= realDt; sim = 0; }
+      shake *= Math.exp(-realDt * 9);
+      if (shake < 0.05) shake = 0;
+      flash = Math.max(0, flash - realDt * 2.5);
+      return sim;
+    }
+    function offset() {
+      if (!shake) return [0, 0];
+      return [(Math.random() * 2 - 1) * shake, (Math.random() * 2 - 1) * shake];
+    }
+
+    function emit(x, y, o = {}) {
+      if (parts.length > MAX_PARTS) return;
+      const n = o.n ?? 12, speed = o.speed ?? 130, life = o.life ?? 0.6;
+      const spread = o.spread ?? Math.PI * 2, base = o.angle ?? 0;
+      for (let i = 0; i < n; i++) {
+        const a = base + (Math.random() - 0.5) * spread;
+        const sp = speed * (0.4 + Math.random() * 0.8);
+        parts.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          g: o.gravity ?? 260, life, max: life,
+          size: (o.size ?? 4) * (0.6 + Math.random() * 0.8),
+          color: o.color ?? "#fff"
+        });
+      }
+    }
+    function text(x, y, str, color = "#fff", size = 15) {
+      texts.push({ x, y, str, color, size, t: 0, life: 1.1 });
+    }
+    function update(dt) {
+      for (const p of parts) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.vx *= 0.98; p.life -= dt; }
+      parts = parts.filter(p => p.life > 0);
+      for (const t of texts) { t.t += dt; t.y -= 42 * dt; }
+      texts = texts.filter(t => t.t < t.life);
+    }
+    function draw(c, W, H) {
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      for (const p of parts) {
+        const k = Math.max(0, p.life / p.max);
+        const s = p.size * (0.5 + 0.5 * k);
+        c.globalAlpha = k;
+        c.fillStyle = p.color;
+        c.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+      }
+      c.restore();
+
+      c.save();
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.lineJoin = "round";
+      for (const t of texts) {
+        const k = t.t / t.life;
+        const s = Math.max(0.001, k < 0.2 ? ease.outBack(k / 0.2) : 1);
+        c.save();
+        c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1;
+        c.translate(t.x, t.y);
+        c.scale(s, s);
+        c.font = `900 ${t.size}px system-ui, sans-serif`;
+        c.lineWidth = 4;
+        c.strokeStyle = "rgba(5,8,20,0.9)";
+        c.strokeText(t.str, 0, 0);
+        c.fillStyle = t.color;
+        c.fillText(t.str, 0, 0);
+        c.restore();
+      }
+      c.restore();
+
+      if (flash > 0) {
+        c.fillStyle = `rgba(239,68,68,${flash * 0.35})`;
+        c.fillRect(0, 0, W, H);
+      }
+    }
+    function glow(c, x, y, r, rgb, a = 0.5) {
+      if (reduced()) return;
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, `rgba(${rgb},1)`);
+      g.addColorStop(1, `rgba(${rgb},0)`);
+      c.save();
+      c.globalCompositeOperation = "lighter";
+      c.globalAlpha = a;
+      c.fillStyle = g;
+      c.fillRect(x - r, y - r, r * 2, r * 2);
+      c.restore();
+    }
+
+    const bc = document.createElement("canvas"), bx = bc.getContext("2d");
+    function bloom(main, amount = 0.22) {
+      if (reduced()) return;
+      const w = Math.max(1, main.width >> 2), h = Math.max(1, main.height >> 2);
+      if (bc.width !== w || bc.height !== h) { bc.width = w; bc.height = h; }
+      bx.clearRect(0, 0, w, h);
+      bx.drawImage(main, 0, 0, w, h);
+      const c = main.getContext("2d");
+      c.save();
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.globalCompositeOperation = "lighter";
+      c.globalAlpha = amount;
+      c.filter = "blur(8px)";
+      c.drawImage(bc, 0, 0, main.width, main.height);
+      c.restore();
+    }
+
+    return { ease, body, pose, bodyStep, addShake, addHitStop, addFlash, step, offset, emit, text, update, draw, glow, bloom };
+  })();
+
+  const P = Juice.body();
+  const cxp = c => (c + 0.5) * T;
+  const cyp = r => (r + 0.5) * T;
+
+  const FX = {
+    step(c, r) {
+      Juice.pose(P, 1.08, 0.92);
+      Juice.emit(cxp(c), cyp(r) + 14, { n: 3, speed: 40, gravity: 0, color: "rgba(255,255,255,.5)", size: 3, life: 0.3 });
+      Sfx.play("step");
+    },
+    coin(c, r) {
+      Juice.emit(cxp(c), cyp(r), { n: 14, color: "#fde047", speed: 140, life: 0.5 });
+      Juice.text(cxp(c), cyp(r) - 10, "+1", "#fde047");
+      Sfx.play("coin");
+    },
+    key(c, r) {
+      Juice.addShake(1.5);
+      Juice.emit(cxp(c), cyp(r), { n: 24, color: "#facc15", speed: 170, life: 0.7 });
+      Juice.text(cxp(c), cyp(r) - 12, "+1 Kunci", "#fde047", 16);
+      Sfx.play("key");
+    },
+    hurt(c, r, dmg) {
+      Juice.addShake(6);
+      Juice.addHitStop(0.07);
+      Juice.addFlash(0.6);
+      Juice.pose(P, 1.2, 0.8);
+      Juice.emit(cxp(c), cyp(r), { n: 20, color: "#f87171", speed: 200 });
+      Juice.text(cxp(c), cyp(r) - 14, `-${dmg} ♥`, "#f87171", 18);
+      Sfx.play("hurt");
+    },
+    enemyDown(c, r) {
+      Juice.addShake(4);
+      Juice.addHitStop(0.05);
+      Juice.emit(cxp(c), cyp(r), { n: 28, color: "#f43f5e", speed: 220, life: 0.8 });
+      Juice.text(cxp(c), cyp(r) - 12, "+10", "#fde047", 18);
+      Sfx.play("enemyDown");
+    },
+    door(c, r) {
+      Juice.addShake(2);
+      Juice.emit(cxp(c), cyp(r), { n: 16, color: "#94a3b8", speed: 120, life: 0.6 });
+      Sfx.play("door");
+    },
+    wrong(c, r) { Juice.addShake(3); Sfx.play("wrong"); },
+    right() { Sfx.play("right"); },
+    levelUp(c, r) {
+      Juice.addShake(2);
+      ["#fde047", "#67e8f9", "#f472b6", "#86efac"].forEach(col =>
+        Juice.emit(cxp(c), cyp(r), { n: 14, color: col, speed: 200, life: 1 }));
+      Sfx.play("levelUp");
+    }
+  };
+
+  /* ================= SFX: Web Audio, variasi acak ================= */
+  const Sfx = (() => {
+    let ac = null, out = null, noiseBuf = null, voices = 0;
+    const last = {};
+    const MAX_VOICES = 32;
+    const COOLDOWN = { step: 0.09, hover: 0.06, click: 0.05 };
+
+    function init() {
+      if (ac) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ac = new AC({ latencyHint: "interactive" });
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -16;
+      comp.ratio.value = 4;
+      out = ac.createGain();
+      out.gain.value = SET.sfx / 100;
+      out.connect(comp).connect(ac.destination);
+      noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+
+    function unlock() {
+      init();
+      if (ac && ac.state !== "running") ac.resume();
+    }
+    ["pointerdown", "keydown", "touchend"].forEach(ev =>
+      window.addEventListener(ev, unlock, { passive: true }));
+
+    function track(dur) {
+      voices++;
+      setTimeout(() => voices--, dur * 1000 + 40);
+    }
+
+    function tone({ f, f2 = null, type = "square", dur = 0.12, vol = 0.15, when = 0, pj = 0.03 }) {
+      const t = ac.currentTime + when;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(f * rnd(1 - pj, 1 + pj), t);
+      if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+      const v = vol * rnd(0.9, 1.1);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(out);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+      track(dur + when);
+    }
+
+    function hiss({ dur = 0.15, vol = 0.2, freq = 1200, q = 1, type = "bandpass", when = 0 }) {
+      const t = ac.currentTime + when;
+      const s = ac.createBufferSource();
+      s.buffer = noiseBuf;
+      const f = ac.createBiquadFilter();
+      f.type = type;
+      f.frequency.value = freq * rnd(0.92, 1.08);
+      f.Q.value = q;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(vol * rnd(0.9, 1.1), t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      s.connect(f).connect(g).connect(out);
+      s.start(t, Math.random() * 0.8, dur);
+      s.stop(t + dur + 0.02);
+      track(dur + when);
+    }
+
+    const BANK = {
+      step:      () => tone({ f: 170, f2: 110, type: "triangle", dur: 0.05, vol: 0.07, pj: 0.08 }),
+      coin:      () => { tone({ f: 988, dur: 0.07, vol: 0.1 }); tone({ f: 1319, dur: 0.14, vol: 0.1, when: 0.06 }); },
+      key:       () => [660, 880, 1320].forEach((f, i) => tone({ f, type: "triangle", dur: 0.16, vol: 0.14, when: i * 0.07 })),
+      hurt:      () => { hiss({ dur: 0.18, vol: 0.28, freq: 900 }); tone({ f: 220, f2: 70, type: "sawtooth", dur: 0.25, vol: 0.16 }); },
+      enemyDown: () => { tone({ f: 420, f2: 60, type: "sawtooth", dur: 0.35, vol: 0.18 }); hiss({ dur: 0.25, vol: 0.14, freq: 2000, type: "highpass" }); },
+      door:      () => { hiss({ dur: 0.5, vol: 0.12, freq: 300, type: "lowpass" }); tone({ f: 90, f2: 180, type: "sine", dur: 0.4, vol: 0.2 }); },
+      whoosh:    () => hiss({ dur: 0.3, vol: 0.12, freq: 500, q: 0.7 }),
+      hover:     () => tone({ f: 1400, type: "sine", dur: 0.03, vol: 0.035, pj: 0.02 }),
+      click:     () => tone({ f: 600, f2: 400, type: "triangle", dur: 0.06, vol: 0.12 }),
+      right:     () => [523, 659, 784].forEach((f, i) => tone({ f, type: "triangle", dur: 0.18, vol: 0.13, when: i * 0.06 })),
+      wrong:     () => tone({ f: 200, f2: 110, type: "square", dur: 0.25, vol: 0.12 }),
+      levelUp:   () => [523, 659, 784, 1047].forEach((f, i) => tone({ f, type: "square", dur: 0.2, vol: 0.09, when: i * 0.1 }))
+    };
+
+    function play(name) {
+      if (!ac || ac.state !== "running" || !BANK[name] || voices > MAX_VOICES) return;
+      const now = performance.now();
+      const cd = (COOLDOWN[name] ?? 0.03) * 1000;
+      if (last[name] && now - last[name] < cd) return;
+      last[name] = now;
+      BANK[name]();
+    }
+
+    function setVolume(v) { if (out) out.gain.setTargetAtTime(v, ac.currentTime, 0.05); }
+
+    return { unlock, init, play, setVolume, ctx: () => ac, out: () => out, noise: () => noiseBuf };
+  })();
+
+  /* ================= MUSIK ADAPTIF ================= */
+  const Music = (() => {
+    let ac, bus, lp, duck, L = {}, timer = null, mode = "explore";
+    let bpm = 110, step = 0, nextT = 0;
+
+    const MODES = {
+      explore:  { bpm: 110, lp: 3500, pad: 0.35, bass: 0.45, arp: 0.00, drums: 0.35, heart: 0.00, duck: 1.00 },
+      battle:   { bpm: 136, lp: 6000, pad: 0.15, bass: 0.60, arp: 0.35, drums: 0.80, heart: 0.00, duck: 1.00 },
+      critical: { bpm: 150, lp: 2200, pad: 0.10, bass: 0.50, arp: 0.25, drums: 0.50, heart: 0.90, duck: 1.00 },
+      pause:    { bpm:  90, lp:  500, pad: 0.30, bass: 0.00, arp: 0.00, drums: 0.00, heart: 0.00, duck: 0.25 }
+    };
+    const CHORDS = [57, 53, 60, 55];
+    const SCALE = [0, 3, 5, 7, 10];
+    const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+
+    function build() {
+      ac = Sfx.ctx();
+      if (!ac) return false;
+      bus = ac.createGain();
+      lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      duck = ac.createGain();
+      bus.connect(lp).connect(duck).connect(Sfx.out());
+      const mk = () => { const g = ac.createGain(); g.gain.value = 0; g.connect(bus); return g; };
+      L = { pad: mk(), bass: mk(), arp: mk(), drums: mk(), heart: mk() };
+      return true;
+    }
+
+    function note(dest, freq, t, dur, type, vol) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type;
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(dest);
+      o.start(t);
+      o.stop(t + dur + 0.05);
+    }
+
+    function kick(dest, t, vol) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.setValueAtTime(150, t);
+      o.frequency.exponentialRampToValueAtTime(40, t + 0.12);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      o.connect(g).connect(dest);
+      o.start(t);
+      o.stop(t + 0.3);
+    }
+
+    function hat(dest, t, vol) {
+      const s = ac.createBufferSource();
+      s.buffer = Sfx.noise();
+      const f = ac.createBiquadFilter();
+      f.type = "highpass";
+      f.frequency.value = 7000;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      s.connect(f).connect(g).connect(dest);
+      s.start(t, Math.random() * 0.5, 0.06);
+      s.stop(t + 0.07);
+    }
+
+    function schedule(n, t) {
+      const s = n % 16, bar = Math.floor(n / 16) % CHORDS.length;
+      const root = CHORDS[bar], beat = 60 / bpm, six = beat / 4;
+      if (s === 0) [0, 3, 7].forEach(i => note(L.pad, mtof(root + 12 + i), t, beat * 4, "triangle", 0.05));
+      if (s % 8 === 0) note(L.bass, mtof(root - 12), t, beat * 0.45, "sawtooth", 0.05);
+      if (s % 4 === 0) kick(L.drums, t, 0.9);
+      if (s === 2 || s === 10) hat(L.drums, t, 0.25);
+      const deg = SCALE[(n * 3 + bar) % SCALE.length];
+      note(L.arp, mtof(root + 24 + deg), t, six * 0.8, "square", 0.02);
+      if (s === 0 || s === 2) kick(L.heart, t, 0.8);
+    }
+
+    function tick() {
+      if (!ac) return;
+      while (nextT < ac.currentTime + 0.15) {
+        schedule(step, nextT);
+        nextT += (60 / bpm) / 4;
+        step++;
+      }
+    }
+
+    function setMode(next, instant = false) {
+      mode = next;
+      if (!ac) return;
+      const m = MODES[mode];
+      const tc = instant ? 0.01 : 0.6;
+      const now = ac.currentTime;
+      const musVol = SET.mus / 100;
+      L.pad.gain.setTargetAtTime(m.pad * musVol, now, tc);
+      L.bass.gain.setTargetAtTime(m.bass * musVol, now, tc);
+      L.arp.gain.setTargetAtTime(m.arp * musVol, now, tc);
+      L.drums.gain.setTargetAtTime(m.drums * musVol, now, tc);
+      L.heart.gain.setTargetAtTime(m.heart * musVol, now, tc);
+      lp.frequency.setTargetAtTime(m.lp, now, tc);
+      duck.gain.setTargetAtTime(m.duck, now, tc);
+      bpm = m.bpm;
+    }
+
+    function start() {
+      Sfx.unlock();
+      if (timer) return;
+      if (!ac && !build()) return;
+      nextT = ac.currentTime + 0.1;
+      timer = setInterval(tick, 25);
+      setMode("explore", true);
+    }
+
+    function setVolume(v) { if (ac) setMode(mode, true); }
+
+    return { start, setMode, setVolume, get mode() { return mode; } };
+  })();
+
+  /* ================= AMBIENT ================= */
+  const Ambient = (() => {
+    let current = [], level = -1, amb = null;
+    const PROFILE = [["hum"], ["wind"], ["wind", "chatter"]];
+
+    function wind(ac, out) {
+      const src = ac.createBufferSource();
+      src.buffer = Sfx.noise();
+      src.loop = true;
+      const bp = ac.createBiquadFilter();
+      bp.type = "bandpass"; bp.frequency.value = 500; bp.Q.value = 0.6;
+      const g = ac.createGain(); g.gain.value = 0.25;
+      const lfo = ac.createOscillator(); lfo.frequency.value = 0.08;
+      const depth = ac.createGain(); depth.gain.value = 0.15;
+      lfo.connect(depth).connect(g.gain);
+      src.connect(bp).connect(g).connect(out);
+      src.start(); lfo.start();
+      return { stop: () => { src.stop(); lfo.stop(); } };
+    }
+
+    function hum(ac, out) {
+      const o1 = ac.createOscillator(); o1.frequency.value = 60;
+      const o2 = ac.createOscillator(); o2.frequency.value = 120;
+      const g = ac.createGain(); g.gain.value = 0.05;
+      const trem = ac.createOscillator(); trem.frequency.value = 5;
+      const td = ac.createGain(); td.gain.value = 0.02;
+      trem.connect(td).connect(g.gain);
+      o1.connect(g); o2.connect(g);
+      g.connect(out);
+      [o1, o2, trem].forEach(o => o.start());
+      return { stop: () => [o1, o2, trem].forEach(o => o.stop()) };
+    }
+
+    function chatter(ac, out) {
+      let alive = true, timer = null;
+      const burst = () => {
+        if (!alive) return;
+        const t = ac.currentTime, d = 0.12 + Math.random() * 0.25;
+        const s = ac.createBufferSource(); s.buffer = Sfx.noise();
+        const bp = ac.createBiquadFilter();
+        bp.type = "bandpass"; bp.frequency.value = 700 + Math.random() * 900; bp.Q.value = 3;
+        const g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.05 + Math.random() * 0.2, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        s.connect(bp).connect(g).connect(out);
+        s.start(t, Math.random() * 0.8, d);
+        s.stop(t + d + 0.02);
+        timer = setTimeout(burst, 150 + Math.random() * 500);
+      };
+      timer = setTimeout(burst, 100);
+      return { stop: () => { alive = false; clearTimeout(timer); } };
+    }
+
+    const MAKERS = { wind, hum, chatter };
+
+    function setLevel(i) {
+      const ac = Sfx.ctx();
+      if (!ac || i === level) return;
+      level = i;
+      current.forEach(l => {
+        l.out.gain.setTargetAtTime(0, ac.currentTime, 0.4);
+        setTimeout(() => { l.stop(); l.out.disconnect(); }, 2000);
+      });
+      current = (PROFILE[i] || []).map(name => {
+        const out = ac.createGain();
+        out.gain.value = 0;
+        out.connect(Sfx.out());
+        const h = MAKERS[name](ac, out);
+        out.gain.setTargetAtTime(SET.amb / 100, ac.currentTime, 1.2);
+        return { out, stop: h.stop };
+      });
+    }
+
+    function setVolume(v) {
+      const ac = Sfx.ctx();
+      if (!ac) return;
+      current.forEach(l => l.out.gain.setTargetAtTime(v, ac.currentTime, 0.2));
+    }
+
+    return { setLevel, setVolume };
+  })();
+
+  /* ================= LEVEL FLOW ================= */
+  function applyLevelLook() {
+    $("tint").style.background = LEVELS[S.level].tint;
+  }
+
+  function sync(force) {
+    if (S.mode !== "mp" || !S.started) return;
+    const now = Date.now();
+    if (!force && now - S.lastSync < SYNC_MS) { S.dirty = true; return; }
+    S.lastSync = now;
+    S.dirty = false;
+    ref("players/" + S.uid).update({
+      x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level, seen: now
+    });
+  }
+  setInterval(() => { if (S.dirty) sync(true); }, SYNC_MS);
+  setInterval(() => { if (S.mode === "mp" && S.started) sync(true); }, 10000);
+
+  function loadLevel(i) {
+    S.level = i;
+    S.base = LEVELS[i].rows.map(row => row.split(""));
+    S.rows = S.base.length;
+    S.cols = S.base[0].length;
+    S.enemyCells = [];
+    S.busy = false;
+    S.parts = [];
+    S.texts = [];
+    S.quizOpen = false;
+
+    for (let r = 0; r < S.rows; r++) {
+      for (let c = 0; c < S.cols; c++) {
+        const ch = S.base[r][c];
+        if (ch === "S") S.spawn = { c: c, r: r };
+        if (ch === "G") S.enemyCells.push([r, c]);
+      }
+    }
+    S.px = S.vx = S.spawn.c;
+    S.py = S.vy = S.spawn.r;
+    S.prevX = S.px;
+    S.prevY = S.py;
+
+    cv.width = S.cols * T * dpr;
+    cv.height = S.rows * T * dpr;
+    applyLevelLook();
+    msg(LEVELS[i].hint);
+    hud();
+    Ambient.setLevel(i);
+    Music.setMode(S.hp <= 2 ? "critical" : "explore");
+    sync(true);
+  }
+
+  function respawn() {
+    S.px = S.vx = S.spawn.c;
+    S.py = S.vy = S.spawn.r;
+    S.prevX = S.px;
+    S.prevY = S.py;
+    S.hp = RESPAWN_HP;
+    msg("Kamu terkalahkan dan kembali ke titik awal dengan " + RESPAWN_HP + " nyawa.", "bad");
+  }
+
+  function levelComplete() {
+    S.coins += 20;
+    saveBest();
+    hud();
+    if (S.level === LEVELS.length - 1) {
+      S.over = true;
+      Music.setMode("pause");
+      panel("🏆 Kamu Menang!", "Semua level selesai. Total koin: " + S.coins + ".", "Main Lagi", () => location.reload());
     } else {
-      say("Salah! Penjaga menyerangmu. -1 nyawa.", "bad");
+      S.hp = Math.min(MAX_HP, S.hp + 1);
+      panel("✅ Level Selesai!", "+20 koin dan +1 nyawa. Lanjut ke " + LEVELS[S.level + 1].name + "?",
+        "Level Berikutnya", () => loadLevel(S.level + 1));
     }
-    if (hp <= 0) return lose();
-    render();
-  }, 900);
-}
+  }
 
-function win() {
-  over = true;
-  say("🎉 Kamu keluar dari Labirin Visualia! Desain kamu menyelamatkan hari ini.", "good");
-  $("restart").hidden = false;
-  render();
-}
+  function reachExit() {
+    if (S.mode === "solo") { levelComplete(); return; }
+    S.coins += 20;
+    hud();
+    sync(true);
+    if (S.level === LEVELS.length - 1) {
+      ref("winner").transaction(v => (v ? undefined : { u: S.uid, n: S.name }), () => {});
+    } else {
+      ref("level").transaction(v => (v === S.level ? S.level + 1 : undefined), () => {});
+    }
+  }
 
-function lose() {
-  over = true;
-  say("Nyawa habis. Para penjaga mengalahkanmu. Coba lagi!", "bad");
-  $("restart").hidden = false;
-  render();
-}
+  /* ================= QUIZ ================= */
+  function nextQuestion() {
+    if (!S.bag.length) S.bag = shuffle(QUESTIONS.slice());
+    return S.bag.pop();
+  }
 
-document.addEventListener("keydown", e => {
-  const map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
-                w: "up", s: "down", a: "left", d: "right" };
-  const d = map[e.key];
-  if (d) { e.preventDefault(); move(d); }
-});
+  function startQuiz(kind, c, r) {
+    S.busy = true;
+    S.quizOpen = true;
+    S.quizKind = kind;
+    S.quizCell = { c: c, r: r };
+    const q = nextQuestion();
 
-document.querySelectorAll(".dp").forEach(b => {
-  b.addEventListener("click", () => move(b.dataset.d));
-});
+    Music.setMode("battle");
+    Sfx.play("whoosh");
 
-$("restart").addEventListener("click", reset);
+    $("qName").textContent = kind === "key"
+      ? "🔑 Kunci ditemukan!"
+      : "⚔️ " + ENEMY_NAMES[(c * 3 + r) % ENEMY_NAMES.length] + " menghadang!";
+    $("qHint").textContent = kind === "key"
+      ? "Jawab benar untuk mengambil kunci dan melanjutkan. Jawaban salah tidak mengurangi nyawa."
+      : "Jawab benar untuk mengalahkannya. Jawaban salah mengurangi 1 nyawa.";
+    $("qText").textContent = q.q;
 
-reset();
-(adsbygoogle = window.adsbygoogle || []).push({});
+    const box = $("qOpts");
+    box.innerHTML = "";
+    shuffle(q.o.map((text, i) => ({ text: text, ok: i === q.a }))).forEach(o => {
+      const b = document.createElement("button");
+      b.className = "opt";
+      b.textContent = o.text;
+      b.dataset.ok = o.ok ? "1" : "0";
+      b.addEventListener("click", () => answer(o.ok, b));
+      box.appendChild(b);
+    });
+    $("quiz").hidden = false;
+  }
+
+  function answer(ok, btn) {
+    Array.from($("qOpts").children).forEach(b => {
+      b.disabled = true;
+      if (b.dataset.ok === "1") b.classList.add("right");
+    });
+    if (!ok) btn.classList.add("wrong");
+
+    const kind = S.quizKind;
+    const cell = S.quizCell;
+
+    setTimeout(() => {
+      $("quiz").hidden = true;
+      S.busy = false;
+      S.quizOpen = false;
+      Music.setMode(S.hp <= 2 ? "critical" : "explore");
+      const k = K(S.level, cell.r, cell.c);
+
+      if (ok) {
+        claim(k).then(won => {
+          if (kind === "key") {
+            if (won) {
+              S.keys++;
+              FX.key(cell.c, cell.r);
+              msg("Kunci didapat! Kamu bisa melanjutkan petualangan.", "good");
+            } else {
+              msg("Kunci ini sudah diambil pemain lain.");
+            }
+          } else {
+            if (won) {
+              S.coins += 10;
+              FX.enemyDown(cell.c, cell.r);
+              msg("Benar! Penjaga terkalahkan.", "good");
+            } else {
+              msg("Penjaga ini sudah dikalahkan pemain lain.");
+            }
+          }
+          hud();
+          sync(true);
+        });
+      } else {
+        S.px = S.prevX;
+        S.py = S.prevY;
+        if (kind === "enemy") {
+          S.hp--;
+          FX.hurt(cell.c, cell.r, 1);
+          msg("Salah! Penjaga menyerangmu dan kamu terdorong mundur.", "bad");
+          if (S.hp <= 0) respawn();
+          Music.setMode(S.hp <= 2 ? "critical" : "explore");
+        } else {
+          FX.wrong(cell.c, cell.r);
+          msg("Jawaban salah. Kunci belum didapat, coba lagi.", "bad");
+        }
+        hud();
+        sync(true);
+      }
+    }, 900);
+  }
+
+  /* ================= MOVEMENT ================= */
+  function stepTo(x, y) {
+    S.prevX = S.px;
+    S.prevY = S.py;
+    S.px = x;
+    S.py = y;
+    FX.step(x, y);
+    sync();
+    hud();
+  }
+
+  function move(dir) {
+    if (!S.started || S.busy || S.over) return;
+    const d = DIRS[dir];
+    if (!d) return;
+    const nx = S.px + d[0], ny = S.py + d[1];
+    if (nx < 0 || ny < 0 || nx >= S.cols || ny >= S.rows) return;
+
+    const e = eff(ny, nx);
+
+    if (e === "#") { Juice.addShake(1); return; }
+
+    if (e === "D") {
+      if (S.keys <= 0) {
+        Juice.addShake(2.5);
+        msg("Pintu terkunci. Ambil kunci 🔑 dan jawab soalnya dulu.", "bad");
+        return;
+      }
+      S.busy = true;
+      claim(K(S.level, ny, nx)).then(won => {
+        S.busy = false;
+        if (won) {
+          S.keys--;
+          FX.door(nx, ny);
+          msg("Pintu terbuka! Satu kunci terpakai.", "good");
+        }
+        stepTo(nx, ny);
+      });
+      return;
+    }
+
+    if (e === "E") {
+      if (enemiesLeft() > 0) {
+        Juice.addShake(2.5);
+        msg("Portal terkunci. Kalahkan " + enemiesLeft() + " penjaga lagi.", "bad");
+        return;
+      }
+      stepTo(nx, ny);
+      Sfx.play("levelUp");
+      reachExit();
+      return;
+    }
+
+    if (e === "K") { stepTo(nx, ny); startQuiz("key", nx, ny); return; }
+    if (e === "G") { stepTo(nx, ny); startQuiz("enemy", nx, ny); return; }
+
+    if (e === "$") {
+      stepTo(nx, ny);
+      claim(K(S.level, ny, nx)).then(won => {
+        if (won) {
+          S.coins++;
+          FX.coin(nx, ny);
+          hud();
+          sync(true);
+        }
+      });
+      return;
+    }
+
+    if (e === "C") {
+      stepTo(nx, ny);
+      claim(K(S.level, ny, nx)).then(won => {
+        if (won) {
+          S.hp = Math.min(MAX_HP, S.hp + 2);
+          S.coins += 5;
+          Juice.emit(cxp(nx), cyp(ny), { n: 18, color: "#f472b6", speed: 160 });
+          Juice.text(cxp(nx), cyp(ny) - 10, "+2 ♥", "#f87171");
+          Sfx.play("coin");
+          msg("Peti berisi ramuan. Nyawa pulih dan +5 koin!", "good");
+          hud();
+          sync(true);
+        }
+      });
+      return;
+    }
+
+    stepTo(nx, ny);
+  }
+
+  /* ================= RENDERING ================= */
+  function drawFloor(x, y, c, r, th) {
+    ctx.fillStyle = (c + r) % 2 ? th.a : th.b;
+    ctx.fillRect(x, y, T, T);
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    ctx.fillRect(x, y, T, 3);
+    ctx.fillStyle = "rgba(0,0,0,0.14)";
+    ctx.fillRect(x, y + T - 3, T, 3);
+  }
+
+  function drawWall(x, y, th) {
+    ctx.fillStyle = th.side;
+    ctx.fillRect(x, y, T, T);
+    ctx.fillStyle = th.wall;
+    ctx.fillRect(x + 3, y + 3, T - 6, T - 9);
+    ctx.fillStyle = th.top;
+    ctx.fillRect(x + 3, y + 3, T - 6, 5);
+  }
+
+  function drawObject(ch, x, y, c, r, th) {
+    const bob = Math.sin(S.time * 3 + c + r) * 2;
+
+    if (ch === "K") {
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(x + T * 0.3, y + T * 0.28 + bob, T * 0.26, T * 0.26);
+      ctx.fillRect(x + T * 0.5, y + T * 0.42 + bob, T * 0.26, T * 0.08);
+      ctx.fillRect(x + T * 0.68, y + T * 0.5 + bob, T * 0.06, T * 0.14);
+      ctx.fillStyle = "#a16207";
+      ctx.fillRect(x + T * 0.38, y + T * 0.36 + bob, T * 0.1, T * 0.1);
+    } else if (ch === "$") {
+      const w = T * 0.36 * Math.abs(Math.cos(S.time * 4 + c * 0.7 + r));
+      ctx.fillStyle = "#eab308";
+      ctx.fillRect(x + T / 2 - w / 2 - 1, y + T * 0.28 + bob, w + 2, T * 0.44);
+      ctx.fillStyle = "#fde047";
+      ctx.fillRect(x + T / 2 - w / 2, y + T * 0.3 + bob, w, T * 0.4);
+    } else if (ch === "C") {
+      ctx.fillStyle = "#b45309";
+      ctx.fillRect(x + T * 0.18, y + T * 0.42, T * 0.64, T * 0.42);
+      ctx.fillStyle = "#d97706";
+      ctx.fillRect(x + T * 0.18, y + T * 0.3, T * 0.64, T * 0.14);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(x + T * 0.44, y + T * 0.5, T * 0.12, T * 0.14);
+    } else if (ch === "D") {
+      ctx.fillStyle = th.door;
+      ctx.fillRect(x + T * 0.08, y, T * 0.84, T);
+      ctx.fillStyle = "#0f172a";
+      for (let i = 0; i < 3; i++) ctx.fillRect(x + T * 0.08, y + T * (0.2 + i * 0.28), T * 0.84, 3);
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(x + T * 0.42, y + T * 0.44, T * 0.16, T * 0.16);
+    } else if (ch === "E") {
+      const open = enemiesLeft() === 0;
+      const pulse = 0.5 + 0.5 * Math.sin(S.time * 4);
+      ctx.fillStyle = open ? "rgba(34,197,94," + (0.35 + 0.3 * pulse) + ")" : "rgba(239,68,68,0.25)";
+      ctx.fillRect(x + T * 0.06, y + T * 0.06, T * 0.88, T * 0.88);
+      ctx.fillStyle = open ? "#16a34a" : "#7f1d1d";
+      ctx.fillRect(x + T * 0.18, y + T * 0.18, T * 0.64, T * 0.64);
+      ctx.fillStyle = open ? "#bbf7d0" : "#fca5a5";
+      ctx.font = "bold " + Math.round(T * 0.2) + "px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(open ? "EXIT" : "🔒", x + T / 2, y + T / 2);
+    } else if (ch === "G") {
+      const by = y - Math.abs(Math.sin(S.time * 4 + c + r)) * 3;
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect(x + T * 0.18, y + T * 0.82, T * 0.64, T * 0.06);
+      ctx.fillStyle = "#f43f5e";
+      ctx.fillRect(x + T * 0.14, by + T * 0.24, T * 0.72, T * 0.56);
+      ctx.fillStyle = "#e11d48";
+      ctx.fillRect(x + T * 0.14, by + T * 0.7, T * 0.72, T * 0.1);
+      ctx.fillStyle = th.glow;
+      ctx.fillRect(x + T * 0.3, by + T * 0.12, T * 0.1, T * 0.12);
+      ctx.fillRect(x + T * 0.6, by + T * 0.12, T * 0.1, T * 0.12);
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(x + T * 0.26, by + T * 0.38, T * 0.16, T * 0.18);
+      ctx.fillRect(x + T * 0.58, by + T * 0.38, T * 0.16, T * 0.18);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(x + T * 0.31, by + T * 0.44, T * 0.07, T * 0.08);
+      ctx.fillRect(x + T * 0.63, by + T * 0.44, T * 0.07, T * 0.08);
+      ctx.fillRect(x + T * 0.34, by + T * 0.6, T * 0.32, T * 0.04);
+    }
+  }
+
+  function drawPlayer(cx, cy, walking, shirt, label, dim) {
+    const s = T;
+    const bob = walking ? Math.sin(S.time * 22) * 2 : Math.sin(S.time * 3) * 1.2;
+    const swing = walking ? Math.sin(S.time * 22) * 0.08 * s : 0;
+
+    ctx.save();
+    if (dim) ctx.globalAlpha = 0.6;
+
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.fillRect(cx - s * 0.2, cy + s * 0.42, s * 0.4, s * 0.07);
+
+    ctx.fillStyle = "#1e3a8a";
+    ctx.fillRect(cx - s * 0.17 + swing, cy + s * 0.12 + bob, s * 0.15, s * 0.3);
+    ctx.fillRect(cx + s * 0.02 - swing, cy + s * 0.12 + bob, s * 0.15, s * 0.3);
+
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(cx - s * 0.3, cy - s * 0.1 + bob - swing * 0.5, s * 0.1, s * 0.26);
+    ctx.fillRect(cx + s * 0.2, cy - s * 0.1 + bob + swing * 0.5, s * 0.1, s * 0.26);
+
+    ctx.fillStyle = shirt || "#2563eb";
+    ctx.fillRect(cx - s * 0.2, cy - s * 0.12 + bob, s * 0.4, s * 0.28);
+
+    ctx.fillStyle = "#fde047";
+    ctx.fillRect(cx - s * 0.17, cy - s * 0.4 + bob, s * 0.34, s * 0.3);
+    ctx.fillStyle = "#7c2d12";
+    ctx.fillRect(cx - s * 0.17, cy - s * 0.42 + bob, s * 0.34, s * 0.08);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(cx - s * 0.1, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
+    ctx.fillRect(cx + s * 0.04, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
+    ctx.fillRect(cx - s * 0.06, cy - s * 0.19 + bob, s * 0.12, s * 0.03);
+
+    if (label) {
+      ctx.font = "bold 10px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillStyle = "rgba(0,0,0,0.65)";
+      ctx.fillText(label, cx + 1, cy - s * 0.46 + 1);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(label, cx, cy - s * 0.46);
+    }
+    ctx.restore();
+  }
+
+  // Pemain dengan squash & stretch dari titik kaki
+  function drawPlayerFX(cx, cy, walking, shirt, label, dim) {
+    const fy = cy + T * 0.42;
+    ctx.save();
+    ctx.translate(cx, fy);
+    ctx.scale(P.sx.x, P.sy.x);
+    ctx.translate(-cx, -fy);
+    drawPlayer(cx, cy, walking, shirt, label, dim);
+    ctx.restore();
+  }
+
+  function draw() {
+    const W = S.cols * T, H = S.rows * T;
+    const th = LEVELS[S.level].theme;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+
+    const [ox, oy] = Juice.offset();
+    ctx.translate(ox, oy);
+
+    for (let r = 0; r < S.rows; r++) {
+      for (let c = 0; c < S.cols; c++) {
+        const x = c * T, y = r * T, ch = eff(r, c);
+        if (ch === "#") { drawWall(x, y, th); continue; }
+        drawFloor(x, y, c, r, th);
+        if (ch === "$") Juice.glow(ctx, x + T / 2, y + T / 2, T * 1.4, "250,204,21", 0.35);
+        if (ch === "E") Juice.glow(ctx, x + T / 2, y + T / 2, T * 2, enemiesLeft() === 0 ? "74,222,128" : "248,113,113", 0.3);
+        if (ch !== ".") drawObject(ch, x, y, c, r, th);
+      }
+    }
+
+    const now = Date.now();
+    let drawn = 0;
+    Object.keys(S.others).forEach(id => {
+      const p = S.others[id];
+      if (!p || p.level !== S.level || typeof p.x !== "number") return;
+      if (now - (p.seen || 0) > STALE_MS) return;
+      if (drawn++ >= 60) return;
+      drawPlayer((p.x + 0.5) * T, (p.y + 0.5) * T, false, p.color, p.name || "?", true);
+    });
+
+    const walking = Math.abs(S.px - S.vx) + Math.abs(S.py - S.vy) > 0.05;
+    drawPlayerFX((S.vx + 0.5) * T, (S.vy + 0.5) * T, walking, S.color, S.mode === "mp" ? S.name : "", false);
+
+    Juice.draw(ctx, W, H);
+    ctx.restore();
+
+    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    g.addColorStop(0, "rgba(0,0,0,0)");
+    g.addColorStop(1, "rgba(5,8,20,0.55)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    Juice.bloom(cv, 0.22);
+  }
+
+  /* ================= LOOP ================= */
+  let lastFrame = performance.now();
+
+  function frame(now) {
+    try {
+      const real = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
+      lastFrame = now;
+      const dt = Juice.step(real);
+      S.time += dt;
+      Juice.bodyStep(P, dt);
+      Juice.update(dt);
+
+      S.vx += (S.px - S.vx) * Math.min(1, dt * 14);
+      S.vy += (S.py - S.vy) * Math.min(1, dt * 14);
+      if (Math.abs(S.px - S.vx) < 0.001) S.vx = S.px;
+      if (Math.abs(S.py - S.vy) < 0.001) S.vy = S.py;
+
+      if (S.rows > 0) draw();
+    } catch (err) {
+      showError(err);
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  /* ================= MULTIPLAYER ================= */
+  function mpAvailable() {
+    return !!(db && FIREBASE_CONFIG.databaseURL);
+  }
+
+  function renderBoard() {
+    const board = $("board");
+    if (S.mode !== "mp") { board.hidden = true; return; }
+    board.hidden = false;
+
+    const now = Date.now();
+    const all = Object.keys(S.roster).map(id => Object.assign({ id: id }, S.roster[id]))
+      .filter(p => now - (p.seen || 0) <= STALE_MS);
+
+    $("online").textContent = all.length;
+    $("cap").textContent = ROOM_CAP;
+    $("roomCode").textContent = "Kode: " + S.room;
+
+    const top = all.slice().sort((a, b) => (b.coins || 0) - (a.coins || 0)).slice(0, 5);
+    const box = $("top5");
+    box.innerHTML = "";
+    top.forEach((p, i) => {
+      const row = document.createElement("div");
+      row.className = "row" + (p.id === S.uid ? " me" : "");
+      const left = document.createElement("span");
+      left.innerHTML = '<span class="dot" style="background:' + escapeHtml(p.color || "#fff") + '"></span>' +
+        (i + 1) + ". " + escapeHtml(p.name || "?");
+      const right = document.createElement("span");
+      right.textContent = "🪙 " + (p.coins || 0) + " · L" + ((p.level || 0) + 1);
+      row.appendChild(left);
+      row.appendChild(right);
+      box.appendChild(row);
+    });
+  }
+
+  function attachListeners() {
+    const base = "rooms/" + S.room;
+
+    db.ref(base + "/taken").on("value", s => {
+      S.taken = s.val() || {};
+      hud();
+    });
+
+    db.ref(base + "/players").on("value", s => {
+      const all = s.val() || {};
+      S.roster = all;
+      S.others = {};
+      Object.keys(all).forEach(id => { if (id !== S.uid) S.others[id] = all[id]; });
+      renderBoard();
+    });
+
+    db.ref(base + "/level").on("value", s => {
+      const L = s.val();
+      if (typeof L === "number" && L !== S.level && L < LEVELS.length) {
+        loadLevel(L);
+        msg("Level baru dimulai: " + LEVELS[L].name + ". " + LEVELS[L].hint, "good");
+      }
+    });
+
+    db.ref(base + "/winner").on("value", s => {
+      const w = s.val();
+      if (w && !S.over) {
+        S.over = true;
+        const won = w.u === S.uid;
+        Music.setMode("pause");
+        panel(
+          won ? "🏆 Kamu Menang!" : "🏁 " + w.n + " Menang",
+          won ? "Kamu keluar dari labirin lebih dulu!" : "Dia keluar dari labirin lebih dulu. Coba lagi di room baru.",
+          "Kembali ke Lobi",
+          () => location.reload()
+        );
+      }
+    });
+  }
+
+  function setLobbyErr(text) { $("lerr").textContent = text; }
+
+  function getName() {
+    return ($("pname").value || "").trim().slice(0, 14) || "Pemain";
+  }
+
+  function genCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let s = "";
+    for (let i = 0; i < 5; i++) s += chars[rand(chars.length)];
+    return s;
+  }
+
+  function startSolo() {
+    S.mode = "solo";
+    S.room = null;
+    S.name = getName();
+    S.color = PALETTE[rand(PALETTE.length)];
+    S.started = true;
+    S.hp = MAX_HP;
+    S.keys = 0;
+    S.coins = 0;
+    S.taken = {};
+    $("lobby").hidden = true;
+    loadLevel(0);
+  }
+
+  function enterRoom(code) {
+    S.mode = "mp";
+    S.room = code;
+    S.uid = "u" + Math.random().toString(36).slice(2, 10);
+    S.name = getName();
+    S.color = PALETTE[rand(PALETTE.length)];
+    S.hp = MAX_HP;
+    S.keys = 0;
+    S.coins = 0;
+
+    const roomRef = db.ref("rooms/" + code);
+
+    roomRef.child("players").once("value").then(s => {
+      const count = Object.keys(s.val() || {}).length;
+      if (count >= ROOM_CAP) throw new Error("Room sudah penuh (maks. " + ROOM_CAP + " pemain).");
+      return roomRef.child("level").once("value");
+    }).then(s => {
+      const lvl = typeof s.val() === "number" ? s.val() : 0;
+      S.started = true;
+      loadLevel(lvl);
+
+      const me = ref("players/" + S.uid);
+      me.onDisconnect().remove();
+      return me.set({
+        name: S.name, color: S.color,
+        x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level, seen: Date.now()
+      });
+    }).then(() => {
+      attachListeners();
+      $("lobby").hidden = true;
+      msg("Terhubung ke room " + code + ". Bagikan kodenya ke temanmu!", "good");
+    }).catch(err => setLobbyErr("Gagal masuk room: " + err.message));
+  }
+
+  function createRoom() {
+    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
+    const code = genCode();
+    db.ref("rooms/" + code).set({ level: 0, created: Date.now() })
+      .then(() => enterRoom(code))
+      .catch(err => setLobbyErr("Gagal membuat room: " + err.message));
+  }
+
+  function joinRoom() {
+    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
+    const code = ($("pcode").value || "").trim().toUpperCase();
+    if (!code) return setLobbyErr("Masukkan kode room.");
+    db.ref("rooms/" + code).once("value")
+      .then(s => {
+        if (!s.exists()) setLobbyErr("Room tidak ditemukan.");
+        else enterRoom(code);
+      })
+      .catch(err => setLobbyErr("Gagal mencari room: " + err.message));
+  }
+
+  /* ================= PENGATURAN ================= */
+  function openSettings() {
+    $("sfxVol").value = SET.sfx;
+    $("musVol").value = SET.mus;
+    $("ambVol").value = SET.amb;
+    $("reduceFx").checked = SET.reduce;
+    $("settings").hidden = false;
+  }
+
+  $("sfxVol").addEventListener("input", e => { SET.sfx = +e.target.value; Sfx.setVolume(SET.sfx / 100); saveSettings(); });
+  $("musVol").addEventListener("input", e => { SET.mus = +e.target.value; Music.setVolume(SET.mus / 100); saveSettings(); });
+  $("ambVol").addEventListener("input", e => { SET.amb = +e.target.value; Ambient.setVolume(SET.amb / 100); saveSettings(); });
+  $("reduceFx").addEventListener("change", e => { SET.reduce = e.target.checked; saveSettings(); });
+  $("bSettings").addEventListener("click", openSettings);
+  $("sClose").addEventListener("click", () => { $("settings").hidden = true; });
+
+  /* ================= INPUT ================= */
+  const KEY_MAP = {
+    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+    w: "up", s: "down", a: "left", d: "right",
+    W: "up", S: "down", A: "left", D: "right"
+  };
+
+  document.addEventListener("keydown", e => {
+    if (e.target && e.target.tagName === "INPUT") return;
+    const dir = KEY_MAP[e.key];
+    if (dir) { e.preventDefault(); move(dir); }
+  });
+
+  document.querySelectorAll(".dp").forEach(b => {
+    b.addEventListener("click", () => move(b.dataset.d));
+  });
+
+  let sx = 0, sy = 0;
+  cv.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
+  cv.addEventListener("pointerup", e => {
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
+    else move(dy > 0 ? "down" : "up");
+  });
+
+  // Suara UI: hover dan klik untuk tombol, termasuk yang dibuat dinamis
+  document.addEventListener("pointerover", e => { if (e.target.closest && e.target.closest(".btn,.dp,.opt")) Sfx.play("hover"); });
+  document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".btn,.dp,.opt")) Sfx.play("click"); });
+
+  // Musik ikut jeda saat tab tidak aktif
+  document.addEventListener("visibilitychange", () => {
+    if (!Music.mode) return;
+    Music.setMode(document.hidden ? "pause" : (S.hp <= 2 ? "critical" : "explore"));
+  });
+
+  $("bSolo").addEventListener("click", () => {
+    Music.start();
+    startSolo();
+  });
+  $("bCreate").addEventListener("click", () => { Music.start(); createRoom(); });
+  $("bJoin").addEventListener("click", () => { Music.start(); joinRoom(); });
+
+  /* ================= BOOT ================= */
+  try {
+    if (window.firebase && FIREBASE_CONFIG.databaseURL) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.database();
+    }
+  } catch (err) {
+    showError(err);
+  }
+
+  if (!mpAvailable()) {
+    $("bCreate").disabled = true;
+    $("bJoin").disabled = true;
+    $("lnote").textContent = "Multiplayer belum aktif. Isi FIREBASE_CONFIG untuk mengaktifkannya. Mode sendiri tetap bisa dimainkan.";
+  }
+
+  $("title").textContent = "Pilih mode untuk mulai";
+  $("hp").textContent = "♥".repeat(MAX_HP);
+  requestAnimationFrame(frame);
+
+  try {
+    (window.adsbygoogle = window.adsbygoogle || []).push({});
+  } catch (err) { /* iklan belum siap; permainan tetap berjalan */ }
+})();
 </script>
 </body>
 </html>
