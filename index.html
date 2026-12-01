@@ -6,9 +6,8 @@
 <meta name="theme-color" content="#0b1020">
 <meta name="description" content="Informatika Quest: petualangan blok bertema Informatika SMK kelas X. Ambil kunci lewat soal, kalahkan penjaga, dan bermain multiplayer hingga 40 orang.">
 <title>Informatika Quest · Multiplayer</title>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4454451699877502" crossorigin="anonymous"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <style>
   [hidden] { display: none !important; }
   :root {
@@ -47,7 +46,6 @@
     background: var(--glass); border: 1px solid var(--border); border-radius: 12px;
     padding: 8px 12px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center;
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    transition: transform .18s var(--out), filter .2s;
   }
   .chip b { color: #fff; font-size: 0.95rem; }
   #hp { color: #f87171; letter-spacing: 1px; }
@@ -214,7 +212,6 @@
   </div>
 </div>
 
-<!-- Lobi: pilih mode -->
 <div class="overlay" id="lobby">
   <div class="box">
     <h2 style="color:#fff">Pilih Mode</h2>
@@ -230,7 +227,6 @@
   </div>
 </div>
 
-<!-- Pengaturan -->
 <div class="overlay" id="settings" hidden>
   <div class="box">
     <h2 style="color:#fff">Pengaturan</h2>
@@ -243,7 +239,6 @@
   </div>
 </div>
 
-<!-- Soal -->
 <div class="overlay" id="quiz" hidden>
   <div class="box">
     <h2 id="qName"></h2>
@@ -253,7 +248,6 @@
   </div>
 </div>
 
-<!-- Panel hasil / level -->
 <div class="overlay" id="panel" hidden>
   <div class="box">
     <h2 id="pTitle"></h2>
@@ -266,23 +260,19 @@
 (function () {
   "use strict";
 
-  /* ================= KONFIGURASI FIREBASE =================
-     Isi dengan data dari Firebase Console (Project settings → Your apps → Config). */
-  const FIREBASE_CONFIG = {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",   // contoh: https://nama-proyek-default-rtdb.firebaseio.com
-    projectId: "",
-    appId: ""
-  };
+  /* ================= KONFIGURASI SUPABASE =================
+     Isi dari Supabase: Project Settings → API. Kosongkan untuk mode sendiri saja. */
+  const SUPABASE_URL = "https://cerxwhbyutuwuolrqaad.supabase.co";            // contoh: https://xxxx.supabase.co
+  const SUPABASE_ANON_KEY = "sb_publishable_ruuwWrCG94p4kWTv5xNKsg_Jkc5oy_c";       // anon public key
 
   /* ================= PENGATURAN ================= */
   const T = 40;
   const MAX_HP = 6;
   const RESPAWN_HP = 3;
   const ROOM_CAP = 40;
-  const SYNC_MS = 150;
-  const STALE_MS = 30000;
+  const POS_MS = 150;                 // jeda minimal kirim posisi
+  const HEARTBEAT_MS = 2000;          // kirim posisi walau diam, agar pemain tetap terlihat
+  const STALE_MS = 6000;              // pemain dianggap pergi jika tidak mengirim selama ini
   const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const ENEMY_NAMES = ["Penjaga Bit", "Slime RAM", "Robot Biner", "Monster Malware", "Bos Jaringan"];
   const PALETTE = [
@@ -382,7 +372,8 @@
   const ctx = cv.getContext("2d");
   const dpr = Math.max(1, window.devicePixelRatio || 1);
 
-  let db = null;
+  let sb = null;      // klien Supabase
+  let ch = null;      // channel realtime aktif
 
   const S = {
     mode: "solo",
@@ -391,9 +382,8 @@
     level: 0, base: [], rows: 0, cols: 0,
     spawn: { c: 1, r: 1 }, px: 1, py: 1, vx: 1, vy: 1, prevX: 1, prevY: 1,
     hp: MAX_HP, keys: 0, coins: 0,
-    enemyCells: [], taken: {}, others: {}, roster: {},
+    enemyCells: [], taken: {}, others: {}, online: 0,
     quizKind: null, quizCell: null, bag: [],
-    lastSync: 0, dirty: false,
     time: 0, parts: [], texts: []
   };
 
@@ -414,7 +404,6 @@
   }
 
   const K = (lvl, r, c) => "L" + lvl + "_" + r + "_" + c;
-  const ref = path => db.ref("rooms/" + S.room + "/" + path);
 
   function bestVal() {
     try { return Number(localStorage.getItem("iq-best")) || 0; } catch (e) { return 0; }
@@ -453,10 +442,10 @@
 
   function eff(r, c) {
     if (!S.base.length) return "#";
-    const ch = S.base[r][c];
-    if (ch === "S") return ".";
-    if ("KD$CG".indexOf(ch) >= 0 && S.taken[K(S.level, r, c)]) return ".";
-    return ch;
+    const ch0 = S.base[r][c];
+    if (ch0 === "S") return ".";
+    if ("KD$CG".indexOf(ch0) >= 0 && S.taken[K(S.level, r, c)]) return ".";
+    return ch0;
   }
 
   let lastCoins = -1, lastKeys = -1, lastLeft = -1;
@@ -491,24 +480,24 @@
     $("panel").hidden = false;
   }
 
-  function claim(k) {
+  /* Klaim item. Solo: lokal. Multiplayer: insert ke tabel dengan primary key, sehingga hanya satu yang berhasil. */
+  async function claim(k) {
     if (S.mode === "solo") {
-      if (S.taken[k]) return Promise.resolve(false);
+      if (S.taken[k]) return false;
       S.taken[k] = true;
-      return Promise.resolve(true);
+      return true;
     }
-    return new Promise(resolve => {
-      ref("taken/" + k).transaction(v => (v ? undefined : true), (err, committed) => {
-        resolve(!err && !!committed);
-      });
-    });
+    if (S.taken[k]) return false;
+    const { error } = await sb.from("room_taken").insert({ room: S.room, item: k, uid: S.uid });
+    if (!error) { S.taken[k] = true; return true; }
+    if (error.code !== "23505") console.warn("claim gagal:", error);   // 23505 = sudah diambil orang lain
+    return false;
   }
 
-  /* ================= JUICE: shake, hit-stop, squash, partikel, teks ================= */
+  /* ================= JUICE ================= */
   const Juice = (() => {
     const MAX_PARTS = 400;
     const ease = {
-      outCubic: t => 1 - Math.pow(1 - t, 3),
       outBack: t => { const c = 1.70158; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
     };
     let shake = 0, hitStop = 0, flash = 0, parts = [], texts = [];
@@ -677,17 +666,10 @@
       Juice.emit(cxp(c), cyp(r), { n: 16, color: "#94a3b8", speed: 120, life: 0.6 });
       Sfx.play("door");
     },
-    wrong(c, r) { Juice.addShake(3); Sfx.play("wrong"); },
-    right() { Sfx.play("right"); },
-    levelUp(c, r) {
-      Juice.addShake(2);
-      ["#fde047", "#67e8f9", "#f472b6", "#86efac"].forEach(col =>
-        Juice.emit(cxp(c), cyp(r), { n: 14, color: col, speed: 200, life: 1 }));
-      Sfx.play("levelUp");
-    }
+    wrong() { Juice.addShake(3); Sfx.play("wrong"); }
   };
 
-  /* ================= SFX: Web Audio, variasi acak ================= */
+  /* ================= SFX ================= */
   const Sfx = (() => {
     let ac = null, out = null, noiseBuf = null, voices = 0;
     const last = {};
@@ -876,12 +858,12 @@
       const m = MODES[mode];
       const tc = instant ? 0.01 : 0.6;
       const now = ac.currentTime;
-      const musVol = SET.mus / 100;
-      L.pad.gain.setTargetAtTime(m.pad * musVol, now, tc);
-      L.bass.gain.setTargetAtTime(m.bass * musVol, now, tc);
-      L.arp.gain.setTargetAtTime(m.arp * musVol, now, tc);
-      L.drums.gain.setTargetAtTime(m.drums * musVol, now, tc);
-      L.heart.gain.setTargetAtTime(m.heart * musVol, now, tc);
+      const vol = SET.mus / 100;
+      L.pad.gain.setTargetAtTime(m.pad * vol, now, tc);
+      L.bass.gain.setTargetAtTime(m.bass * vol, now, tc);
+      L.arp.gain.setTargetAtTime(m.arp * vol, now, tc);
+      L.drums.gain.setTargetAtTime(m.drums * vol, now, tc);
+      L.heart.gain.setTargetAtTime(m.heart * vol, now, tc);
       lp.frequency.setTargetAtTime(m.lp, now, tc);
       duck.gain.setTargetAtTime(m.duck, now, tc);
       bpm = m.bpm;
@@ -896,14 +878,14 @@
       setMode("explore", true);
     }
 
-    function setVolume(v) { if (ac) setMode(mode, true); }
+    function setVolume() { if (ac) setMode(mode, true); }
 
     return { start, setMode, setVolume, get mode() { return mode; } };
   })();
 
   /* ================= AMBIENT ================= */
   const Ambient = (() => {
-    let current = [], level = -1, amb = null;
+    let current = [], level = -1;
     const PROFILE = [["hum"], ["wind"], ["wind", "chatter"]];
 
     function wind(ac, out) {
@@ -984,23 +966,10 @@
     return { setLevel, setVolume };
   })();
 
-  /* ================= LEVEL FLOW ================= */
+  /* ================= LEVEL ================= */
   function applyLevelLook() {
     $("tint").style.background = LEVELS[S.level].tint;
   }
-
-  function sync(force) {
-    if (S.mode !== "mp" || !S.started) return;
-    const now = Date.now();
-    if (!force && now - S.lastSync < SYNC_MS) { S.dirty = true; return; }
-    S.lastSync = now;
-    S.dirty = false;
-    ref("players/" + S.uid).update({
-      x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level, seen: now
-    });
-  }
-  setInterval(() => { if (S.dirty) sync(true); }, SYNC_MS);
-  setInterval(() => { if (S.mode === "mp" && S.started) sync(true); }, 10000);
 
   function loadLevel(i) {
     S.level = i;
@@ -1015,9 +984,9 @@
 
     for (let r = 0; r < S.rows; r++) {
       for (let c = 0; c < S.cols; c++) {
-        const ch = S.base[r][c];
-        if (ch === "S") S.spawn = { c: c, r: r };
-        if (ch === "G") S.enemyCells.push([r, c]);
+        const ch0 = S.base[r][c];
+        if (ch0 === "S") S.spawn = { c: c, r: r };
+        if (ch0 === "G") S.enemyCells.push([r, c]);
       }
     }
     S.px = S.vx = S.spawn.c;
@@ -1032,7 +1001,7 @@
     hud();
     Ambient.setLevel(i);
     Music.setMode(S.hp <= 2 ? "critical" : "explore");
-    sync(true);
+    sendPos(true);
   }
 
   function respawn() {
@@ -1059,15 +1028,43 @@
     }
   }
 
-  function reachExit() {
-    if (S.mode === "solo") { levelComplete(); return; }
+  /* Multiplayer: naikkan level atau tetapkan pemenang lewat database. Event realtime memberi tahu semua pemain. */
+  async function reachExit() {
     S.coins += 20;
     hud();
-    sync(true);
-    if (S.level === LEVELS.length - 1) {
-      ref("winner").transaction(v => (v ? undefined : { u: S.uid, n: S.name }), () => {});
-    } else {
-      ref("level").transaction(v => (v === S.level ? S.level + 1 : undefined), () => {});
+    sendPos(true);
+    try {
+      if (S.level === LEVELS.length - 1) {
+        const { data, error } = await sb.from("rooms")
+          .update({ winner_uid: S.uid, winner_name: S.name })
+          .eq("code", S.room).is("winner_uid", null).select();
+        if (error) throw error;
+        if (!data || data.length === 0) msg("Room ini sudah punya pemenang.", "bad");
+      } else {
+        const { error } = await sb.from("rooms")
+          .update({ level: S.level + 1 })
+          .eq("code", S.room).eq("level", S.level);
+        if (error) throw error;
+      }
+    } catch (err) { showError(err); }
+  }
+
+  function onRoomUpdate(row) {
+    if (row.winner_uid && !S.over) {
+      S.over = true;
+      const won = row.winner_uid === S.uid;
+      Music.setMode("pause");
+      panel(
+        won ? "🏆 Kamu Menang!" : "🏁 " + (row.winner_name || "Pemain") + " Menang",
+        won ? "Kamu keluar dari labirin lebih dulu!" : "Dia keluar dari labirin lebih dulu. Buat atau gabung room baru untuk bermain lagi.",
+        "Kembali ke Lobi",
+        () => location.reload()
+      );
+      return;
+    }
+    if (typeof row.level === "number" && row.level !== S.level && row.level < LEVELS.length && !S.over) {
+      loadLevel(row.level);
+      msg("Level baru dimulai: " + LEVELS[row.level].name + ". " + LEVELS[row.level].hint, "good");
     }
   }
 
@@ -1118,7 +1115,7 @@
     const kind = S.quizKind;
     const cell = S.quizCell;
 
-    setTimeout(() => {
+    setTimeout(async () => {
       $("quiz").hidden = true;
       S.busy = false;
       S.quizOpen = false;
@@ -1126,27 +1123,24 @@
       const k = K(S.level, cell.r, cell.c);
 
       if (ok) {
-        claim(k).then(won => {
-          if (kind === "key") {
-            if (won) {
-              S.keys++;
-              FX.key(cell.c, cell.r);
-              msg("Kunci didapat! Kamu bisa melanjutkan petualangan.", "good");
-            } else {
-              msg("Kunci ini sudah diambil pemain lain.");
-            }
+        const won = await claim(k);
+        if (kind === "key") {
+          if (won) {
+            S.keys++;
+            FX.key(cell.c, cell.r);
+            msg("Kunci didapat! Kamu bisa melanjutkan petualangan.", "good");
           } else {
-            if (won) {
-              S.coins += 10;
-              FX.enemyDown(cell.c, cell.r);
-              msg("Benar! Penjaga terkalahkan.", "good");
-            } else {
-              msg("Penjaga ini sudah dikalahkan pemain lain.");
-            }
+            msg("Kunci ini sudah diambil pemain lain.");
           }
-          hud();
-          sync(true);
-        });
+        } else {
+          if (won) {
+            S.coins += 10;
+            FX.enemyDown(cell.c, cell.r);
+            msg("Benar! Penjaga terkalahkan.", "good");
+          } else {
+            msg("Penjaga ini sudah dikalahkan pemain lain.");
+          }
+        }
       } else {
         S.px = S.prevX;
         S.py = S.prevY;
@@ -1157,27 +1151,29 @@
           if (S.hp <= 0) respawn();
           Music.setMode(S.hp <= 2 ? "critical" : "explore");
         } else {
-          FX.wrong(cell.c, cell.r);
+          FX.wrong();
           msg("Jawaban salah. Kunci belum didapat, coba lagi.", "bad");
         }
-        hud();
-        sync(true);
       }
+      hud();
+      sendPos(true);
     }, 900);
   }
 
-  /* ================= MOVEMENT ================= */
+  /* ================= GERAK ================= */
   function stepTo(x, y) {
     S.prevX = S.px;
     S.prevY = S.py;
     S.px = x;
     S.py = y;
     FX.step(x, y);
-    sync();
+    sendPos();
     hud();
   }
 
-  function move(dir) {
+  function enemiesLeftMsg() { return "Kalahkan " + enemiesLeft() + " penjaga lagi."; }
+
+  async function move(dir) {
     if (!S.started || S.busy || S.over) return;
     const d = DIRS[dir];
     if (!d) return;
@@ -1195,27 +1191,30 @@
         return;
       }
       S.busy = true;
-      claim(K(S.level, ny, nx)).then(won => {
-        S.busy = false;
-        if (won) {
-          S.keys--;
-          FX.door(nx, ny);
-          msg("Pintu terbuka! Satu kunci terpakai.", "good");
-        }
+      const won = await claim(K(S.level, ny, nx));
+      S.busy = false;
+      if (won) {
+        S.keys--;
+        FX.door(nx, ny);
+        msg("Pintu terbuka! Satu kunci terpakai.", "good");
         stepTo(nx, ny);
-      });
+      } else {
+        msg("Pintu ini sudah dibuka pemain lain. Coba jalan lain.", "bad");
+        hud();
+      }
       return;
     }
 
     if (e === "E") {
       if (enemiesLeft() > 0) {
         Juice.addShake(2.5);
-        msg("Portal terkunci. Kalahkan " + enemiesLeft() + " penjaga lagi.", "bad");
+        msg("Portal terkunci. " + enemiesLeftMsg(), "bad");
         return;
       }
       stepTo(nx, ny);
       Sfx.play("levelUp");
-      reachExit();
+      if (S.mode === "solo") levelComplete();
+      else reachExit();
       return;
     }
 
@@ -1224,38 +1223,36 @@
 
     if (e === "$") {
       stepTo(nx, ny);
-      claim(K(S.level, ny, nx)).then(won => {
-        if (won) {
-          S.coins++;
-          FX.coin(nx, ny);
-          hud();
-          sync(true);
-        }
-      });
+      const won = await claim(K(S.level, ny, nx));
+      if (won) {
+        S.coins++;
+        FX.coin(nx, ny);
+        hud();
+        sendPos(true);
+      }
       return;
     }
 
     if (e === "C") {
       stepTo(nx, ny);
-      claim(K(S.level, ny, nx)).then(won => {
-        if (won) {
-          S.hp = Math.min(MAX_HP, S.hp + 2);
-          S.coins += 5;
-          Juice.emit(cxp(nx), cyp(ny), { n: 18, color: "#f472b6", speed: 160 });
-          Juice.text(cxp(nx), cyp(ny) - 10, "+2 ♥", "#f87171");
-          Sfx.play("coin");
-          msg("Peti berisi ramuan. Nyawa pulih dan +5 koin!", "good");
-          hud();
-          sync(true);
-        }
-      });
+      const won = await claim(K(S.level, ny, nx));
+      if (won) {
+        S.hp = Math.min(MAX_HP, S.hp + 2);
+        S.coins += 5;
+        Juice.emit(cxp(nx), cyp(ny), { n: 18, color: "#f472b6", speed: 160 });
+        Juice.text(cxp(nx), cyp(ny) - 10, "+2 ♥", "#f87171");
+        Sfx.play("coin");
+        msg("Peti berisi ramuan. Nyawa pulih dan +5 koin!", "good");
+        hud();
+        sendPos(true);
+      }
       return;
     }
 
     stepTo(nx, ny);
   }
 
-  /* ================= RENDERING ================= */
+  /* ================= RENDER ================= */
   function drawFloor(x, y, c, r, th) {
     ctx.fillStyle = (c + r) % 2 ? th.a : th.b;
     ctx.fillRect(x, y, T, T);
@@ -1274,37 +1271,37 @@
     ctx.fillRect(x + 3, y + 3, T - 6, 5);
   }
 
-  function drawObject(ch, x, y, c, r, th) {
+  function drawObject(ch0, x, y, c, r, th) {
     const bob = Math.sin(S.time * 3 + c + r) * 2;
 
-    if (ch === "K") {
+    if (ch0 === "K") {
       ctx.fillStyle = "#facc15";
       ctx.fillRect(x + T * 0.3, y + T * 0.28 + bob, T * 0.26, T * 0.26);
       ctx.fillRect(x + T * 0.5, y + T * 0.42 + bob, T * 0.26, T * 0.08);
       ctx.fillRect(x + T * 0.68, y + T * 0.5 + bob, T * 0.06, T * 0.14);
       ctx.fillStyle = "#a16207";
       ctx.fillRect(x + T * 0.38, y + T * 0.36 + bob, T * 0.1, T * 0.1);
-    } else if (ch === "$") {
+    } else if (ch0 === "$") {
       const w = T * 0.36 * Math.abs(Math.cos(S.time * 4 + c * 0.7 + r));
       ctx.fillStyle = "#eab308";
       ctx.fillRect(x + T / 2 - w / 2 - 1, y + T * 0.28 + bob, w + 2, T * 0.44);
       ctx.fillStyle = "#fde047";
       ctx.fillRect(x + T / 2 - w / 2, y + T * 0.3 + bob, w, T * 0.4);
-    } else if (ch === "C") {
+    } else if (ch0 === "C") {
       ctx.fillStyle = "#b45309";
       ctx.fillRect(x + T * 0.18, y + T * 0.42, T * 0.64, T * 0.42);
       ctx.fillStyle = "#d97706";
       ctx.fillRect(x + T * 0.18, y + T * 0.3, T * 0.64, T * 0.14);
       ctx.fillStyle = "#facc15";
       ctx.fillRect(x + T * 0.44, y + T * 0.5, T * 0.12, T * 0.14);
-    } else if (ch === "D") {
+    } else if (ch0 === "D") {
       ctx.fillStyle = th.door;
       ctx.fillRect(x + T * 0.08, y, T * 0.84, T);
       ctx.fillStyle = "#0f172a";
       for (let i = 0; i < 3; i++) ctx.fillRect(x + T * 0.08, y + T * (0.2 + i * 0.28), T * 0.84, 3);
       ctx.fillStyle = "#facc15";
       ctx.fillRect(x + T * 0.42, y + T * 0.44, T * 0.16, T * 0.16);
-    } else if (ch === "E") {
+    } else if (ch0 === "E") {
       const open = enemiesLeft() === 0;
       const pulse = 0.5 + 0.5 * Math.sin(S.time * 4);
       ctx.fillStyle = open ? "rgba(34,197,94," + (0.35 + 0.3 * pulse) + ")" : "rgba(239,68,68,0.25)";
@@ -1316,7 +1313,7 @@
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(open ? "EXIT" : "🔒", x + T / 2, y + T / 2);
-    } else if (ch === "G") {
+    } else if (ch0 === "G") {
       const by = y - Math.abs(Math.sin(S.time * 4 + c + r)) * 3;
       ctx.fillStyle = "rgba(0,0,0,0.3)";
       ctx.fillRect(x + T * 0.18, y + T * 0.82, T * 0.64, T * 0.06);
@@ -1380,7 +1377,6 @@
     ctx.restore();
   }
 
-  // Pemain dengan squash & stretch dari titik kaki
   function drawPlayerFX(cx, cy, walking, shirt, label, dim) {
     const fy = cy + T * 0.42;
     ctx.save();
@@ -1404,12 +1400,12 @@
 
     for (let r = 0; r < S.rows; r++) {
       for (let c = 0; c < S.cols; c++) {
-        const x = c * T, y = r * T, ch = eff(r, c);
-        if (ch === "#") { drawWall(x, y, th); continue; }
+        const x = c * T, y = r * T, ch0 = eff(r, c);
+        if (ch0 === "#") { drawWall(x, y, th); continue; }
         drawFloor(x, y, c, r, th);
-        if (ch === "$") Juice.glow(ctx, x + T / 2, y + T / 2, T * 1.4, "250,204,21", 0.35);
-        if (ch === "E") Juice.glow(ctx, x + T / 2, y + T / 2, T * 2, enemiesLeft() === 0 ? "74,222,128" : "248,113,113", 0.3);
-        if (ch !== ".") drawObject(ch, x, y, c, r, th);
+        if (ch0 === "$") Juice.glow(ctx, x + T / 2, y + T / 2, T * 1.4, "250,204,21", 0.35);
+        if (ch0 === "E") Juice.glow(ctx, x + T / 2, y + T / 2, T * 2, enemiesLeft() === 0 ? "74,222,128" : "248,113,113", 0.3);
+        if (ch0 !== ".") drawObject(ch0, x, y, c, r, th);
       }
     }
 
@@ -1418,7 +1414,7 @@
     Object.keys(S.others).forEach(id => {
       const p = S.others[id];
       if (!p || p.level !== S.level || typeof p.x !== "number") return;
-      if (now - (p.seen || 0) > STALE_MS) return;
+      if (now - p.seen > STALE_MS) return;
       if (drawn++ >= 60) return;
       drawPlayer((p.x + 0.5) * T, (p.y + 0.5) * T, false, p.color, p.name || "?", true);
     });
@@ -1463,21 +1459,50 @@
     requestAnimationFrame(frame);
   }
 
-  /* ================= MULTIPLAYER ================= */
-  function mpAvailable() {
-    return !!(db && FIREBASE_CONFIG.databaseURL);
+  /* ================= MULTIPLAYER (Supabase) ================= */
+  let posT = 0, posDirty = false, boardDirty = true;
+
+  // Kirim posisi via Broadcast. Ringan dan tidak disimpan ke database.
+  function sendPos(force) {
+    if (!ch || S.mode !== "mp" || !S.started) return;
+    const now = performance.now();
+    if (!force && now - posT < POS_MS) { posDirty = true; return; }
+    posT = now;
+    posDirty = false;
+    ch.send({
+      type: "broadcast",
+      event: "pos",
+      payload: {
+        uid: S.uid, name: S.name, color: S.color,
+        x: S.px, y: S.py, level: S.level, hp: S.hp, coins: S.coins, keys: S.keys
+      }
+    });
   }
 
+  setInterval(() => { if (posDirty) sendPos(true); }, POS_MS);
+  setInterval(() => sendPos(true), HEARTBEAT_MS);
+
+  // Buang pemain yang tidak mengirim sinyal, dan perbarui papan skor
+  setInterval(() => {
+    const now = Date.now();
+    Object.keys(S.others).forEach(id => {
+      if (now - S.others[id].seen > STALE_MS) { delete S.others[id]; boardDirty = true; }
+    });
+    if (boardDirty) renderBoard();
+  }, 1000);
+
   function renderBoard() {
+    boardDirty = false;
     const board = $("board");
     if (S.mode !== "mp") { board.hidden = true; return; }
     board.hidden = false;
 
     const now = Date.now();
-    const all = Object.keys(S.roster).map(id => Object.assign({ id: id }, S.roster[id]))
-      .filter(p => now - (p.seen || 0) <= STALE_MS);
+    const all = Object.keys(S.others).map(id => S.others[id])
+      .filter(p => now - p.seen <= STALE_MS);
+    all.push({ uid: S.uid, name: S.name, color: S.color, coins: S.coins, level: S.level, seen: now });
 
-    $("online").textContent = all.length;
+    $("online").textContent = S.online;
     $("cap").textContent = ROOM_CAP;
     $("roomCode").textContent = "Kode: " + S.room;
 
@@ -1486,7 +1511,7 @@
     box.innerHTML = "";
     top.forEach((p, i) => {
       const row = document.createElement("div");
-      row.className = "row" + (p.id === S.uid ? " me" : "");
+      row.className = "row" + (p.uid === S.uid ? " me" : "");
       const left = document.createElement("span");
       left.innerHTML = '<span class="dot" style="background:' + escapeHtml(p.color || "#fff") + '"></span>' +
         (i + 1) + ". " + escapeHtml(p.name || "?");
@@ -1498,47 +1523,121 @@
     });
   }
 
-  function attachListeners() {
-    const base = "rooms/" + S.room;
+  // Tambahkan atau perbarui pemain lain dari payload broadcast
+  function onPos(p) {
+    if (!p || p.uid === S.uid || typeof p.x !== "number" || typeof p.y !== "number") return;
+    S.others[p.uid] = {
+      uid: p.uid,
+      name: String(p.name || "?").slice(0, 14),
+      color: String(p.color || "#888").slice(0, 9),
+      x: p.x, y: p.y, level: p.level, hp: p.hp, coins: p.coins, keys: p.keys,
+      seen: Date.now()
+    };
+    boardDirty = true;
+  }
 
-    db.ref(base + "/taken").on("value", s => {
-      S.taken = s.val() || {};
-      hud();
-    });
+  function connectRealtime(code) {
+    return new Promise((resolve, reject) => {
+      ch = sb.channel("room-" + code, {
+        config: { broadcast: { self: false }, presence: { key: S.uid } }
+      });
 
-    db.ref(base + "/players").on("value", s => {
-      const all = s.val() || {};
-      S.roster = all;
-      S.others = {};
-      Object.keys(all).forEach(id => { if (id !== S.uid) S.others[id] = all[id]; });
-      renderBoard();
-    });
+      ch.on("broadcast", { event: "pos" }, ({ payload }) => onPos(payload));
 
-    db.ref(base + "/level").on("value", s => {
-      const L = s.val();
-      if (typeof L === "number" && L !== S.level && L < LEVELS.length) {
-        loadLevel(L);
-        msg("Level baru dimulai: " + LEVELS[L].name + ". " + LEVELS[L].hint, "good");
-      }
-    });
+      ch.on("presence", { event: "join" }, ({ key }) => {
+        if (key !== S.uid) sendPos(true);
+      });
+      ch.on("presence", { event: "leave" }, ({ key }) => {
+        delete S.others[key];
+        boardDirty = true;
+      });
+      ch.on("presence", { event: "sync" }, () => {
+        S.online = Object.keys(ch.presenceState()).length;
+        boardDirty = true;
+      });
 
-    db.ref(base + "/winner").on("value", s => {
-      const w = s.val();
-      if (w && !S.over) {
-        S.over = true;
-        const won = w.u === S.uid;
-        Music.setMode("pause");
-        panel(
-          won ? "🏆 Kamu Menang!" : "🏁 " + w.n + " Menang",
-          won ? "Kamu keluar dari labirin lebih dulu!" : "Dia keluar dari labirin lebih dulu. Coba lagi di room baru.",
-          "Kembali ke Lobi",
-          () => location.reload()
-        );
-      }
+      // Item yang diambil pemain lain muncul seketika
+      ch.on("postgres_changes", {
+        event: "INSERT", schema: "public", table: "room_taken", filter: "room=eq." + code
+      }, ({ new: row }) => {
+        S.taken[row.item] = true;
+        hud();
+      });
+
+      // Perubahan level atau pemenang
+      ch.on("postgres_changes", {
+        event: "UPDATE", schema: "public", table: "rooms", filter: "code=eq." + code
+      }, ({ new: row }) => onRoomUpdate(row));
+
+      ch.subscribe(async status => {
+        if (status === "SUBSCRIBED") {
+          // Beri waktu agar presence tersinkron, lalu cek kapasitas
+          await new Promise(r => setTimeout(r, 700));
+          const count = Object.keys(ch.presenceState()).length;
+          if (count >= ROOM_CAP) {
+            sb.removeChannel(ch);
+            ch = null;
+            reject(new Error("Room sudah penuh (maks. " + ROOM_CAP + " pemain)."));
+            return;
+          }
+          await ch.track({ name: S.name, color: S.color });
+          S.online = count + 1;
+          resolve();
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          reject(new Error("Koneksi realtime gagal (" + status + "). Coba lagi."));
+        }
+      });
     });
   }
 
-  function setLobbyErr(text) { $("lerr").textContent = text; }
+  async function loadRoomState(code) {
+    const { data: room, error } = await sb.from("rooms").select("*").eq("code", code).maybeSingle();
+    if (error) throw error;
+    if (!room) throw new Error("Room tidak ditemukan.");
+    if (room.winner_uid) throw new Error("Permainan di room ini sudah selesai.");
+
+    const { data: taken, error: e2 } = await sb.from("room_taken").select("item").eq("room", code);
+    if (e2) throw e2;
+    S.taken = {};
+    (taken || []).forEach(t => { S.taken[t.item] = true; });
+    return room;
+  }
+
+  async function enterRoom(code) {
+    S.mode = "mp";
+    S.room = code;
+    S.uid = "u" + Math.random().toString(36).slice(2, 10);
+    S.name = getName();
+    S.color = PALETTE[rand(PALETTE.length)];
+    S.hp = MAX_HP;
+    S.keys = 0;
+    S.coins = 0;
+    S.others = {};
+
+    const room = await loadRoomState(code);
+    S.started = true;
+    loadLevel(room.level);
+    await connectRealtime(code);
+    $("lobby").hidden = true;
+    msg("Terhubung ke room " + code + ". Bagikan kodenya ke temanmu!", "good");
+    sendPos(true);
+  }
+
+  async function createRoom() {
+    for (let i = 0; i < 5; i++) {
+      const code = genCode();
+      const { error } = await sb.from("rooms").insert({ code: code });
+      if (!error) return enterRoom(code);
+      if (error.code !== "23505") throw error;     // 23505 = kode sudah dipakai, coba lagi
+    }
+    throw new Error("Gagal membuat kode room, coba lagi.");
+  }
+
+  async function joinRoom() {
+    const code = ($("pcode").value || "").trim().toUpperCase();
+    if (!/^[A-Z0-9]{5}$/.test(code)) throw new Error("Kode room harus 5 huruf atau angka.");
+    return enterRoom(code);
+  }
 
   function getName() {
     return ($("pname").value || "").trim().slice(0, 14) || "Pemain";
@@ -1550,6 +1649,8 @@
     for (let i = 0; i < 5; i++) s += chars[rand(chars.length)];
     return s;
   }
+
+  function setLobbyErr(text) { $("lerr").textContent = text; }
 
   function startSolo() {
     S.mode = "solo";
@@ -1565,58 +1666,17 @@
     loadLevel(0);
   }
 
-  function enterRoom(code) {
-    S.mode = "mp";
-    S.room = code;
-    S.uid = "u" + Math.random().toString(36).slice(2, 10);
-    S.name = getName();
-    S.color = PALETTE[rand(PALETTE.length)];
-    S.hp = MAX_HP;
-    S.keys = 0;
-    S.coins = 0;
+  function mpReady() { return !!sb; }
 
-    const roomRef = db.ref("rooms/" + code);
-
-    roomRef.child("players").once("value").then(s => {
-      const count = Object.keys(s.val() || {}).length;
-      if (count >= ROOM_CAP) throw new Error("Room sudah penuh (maks. " + ROOM_CAP + " pemain).");
-      return roomRef.child("level").once("value");
-    }).then(s => {
-      const lvl = typeof s.val() === "number" ? s.val() : 0;
-      S.started = true;
-      loadLevel(lvl);
-
-      const me = ref("players/" + S.uid);
-      me.onDisconnect().remove();
-      return me.set({
-        name: S.name, color: S.color,
-        x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level, seen: Date.now()
-      });
-    }).then(() => {
-      attachListeners();
-      $("lobby").hidden = true;
-      msg("Terhubung ke room " + code + ". Bagikan kodenya ke temanmu!", "good");
-    }).catch(err => setLobbyErr("Gagal masuk room: " + err.message));
-  }
-
-  function createRoom() {
-    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
-    const code = genCode();
-    db.ref("rooms/" + code).set({ level: 0, created: Date.now() })
-      .then(() => enterRoom(code))
-      .catch(err => setLobbyErr("Gagal membuat room: " + err.message));
-  }
-
-  function joinRoom() {
-    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
-    const code = ($("pcode").value || "").trim().toUpperCase();
-    if (!code) return setLobbyErr("Masukkan kode room.");
-    db.ref("rooms/" + code).once("value")
-      .then(s => {
-        if (!s.exists()) setLobbyErr("Room tidak ditemukan.");
-        else enterRoom(code);
-      })
-      .catch(err => setLobbyErr("Gagal mencari room: " + err.message));
+  async function guard(fn) {
+    setLobbyErr("");
+    if (!mpReady()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
+    try {
+      await fn();
+    } catch (err) {
+      setLobbyErr(err.message || String(err));
+      console.error(err);
+    }
   }
 
   /* ================= PENGATURAN ================= */
@@ -1629,7 +1689,7 @@
   }
 
   $("sfxVol").addEventListener("input", e => { SET.sfx = +e.target.value; Sfx.setVolume(SET.sfx / 100); saveSettings(); });
-  $("musVol").addEventListener("input", e => { SET.mus = +e.target.value; Music.setVolume(SET.mus / 100); saveSettings(); });
+  $("musVol").addEventListener("input", e => { SET.mus = +e.target.value; Music.setVolume(); saveSettings(); });
   $("ambVol").addEventListener("input", e => { SET.amb = +e.target.value; Ambient.setVolume(SET.amb / 100); saveSettings(); });
   $("reduceFx").addEventListener("change", e => { SET.reduce = e.target.checked; saveSettings(); });
   $("bSettings").addEventListener("click", openSettings);
@@ -1661,37 +1721,37 @@
     else move(dy > 0 ? "down" : "up");
   });
 
-  // Suara UI: hover dan klik untuk tombol, termasuk yang dibuat dinamis
   document.addEventListener("pointerover", e => { if (e.target.closest && e.target.closest(".btn,.dp,.opt")) Sfx.play("hover"); });
   document.addEventListener("click", e => { if (e.target.closest && e.target.closest(".btn,.dp,.opt")) Sfx.play("click"); });
 
-  // Musik ikut jeda saat tab tidak aktif
   document.addEventListener("visibilitychange", () => {
-    if (!Music.mode) return;
     Music.setMode(document.hidden ? "pause" : (S.hp <= 2 ? "critical" : "explore"));
   });
 
-  $("bSolo").addEventListener("click", () => {
-    Music.start();
-    startSolo();
+  // Beri tahu pemain lain bahwa kita keluar (presence juga menanganinya otomatis)
+  window.addEventListener("pagehide", () => {
+    if (ch) ch.send({ type: "broadcast", event: "pos", payload: { uid: S.uid, gone: true } });
   });
-  $("bCreate").addEventListener("click", () => { Music.start(); createRoom(); });
-  $("bJoin").addEventListener("click", () => { Music.start(); joinRoom(); });
+
+  $("bSolo").addEventListener("click", () => { Music.start(); startSolo(); });
+  $("bCreate").addEventListener("click", () => { Music.start(); guard(createRoom); });
+  $("bJoin").addEventListener("click", () => { Music.start(); guard(joinRoom); });
 
   /* ================= BOOT ================= */
   try {
-    if (window.firebase && FIREBASE_CONFIG.databaseURL) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-      db = firebase.database();
+    if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
+      sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+        realtime: { params: { eventsPerSecond: 20 } }
+      });
     }
   } catch (err) {
     showError(err);
   }
 
-  if (!mpAvailable()) {
+  if (!mpReady()) {
     $("bCreate").disabled = true;
     $("bJoin").disabled = true;
-    $("lnote").textContent = "Multiplayer belum aktif. Isi FIREBASE_CONFIG untuk mengaktifkannya. Mode sendiri tetap bisa dimainkan.";
+    $("lnote").textContent = "Multiplayer belum aktif. Isi SUPABASE_URL dan SUPABASE_ANON_KEY untuk mengaktifkannya. Mode sendiri tetap bisa dimainkan.";
   }
 
   $("title").textContent = "Pilih mode untuk mulai";
