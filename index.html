@@ -4,120 +4,118 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b1020">
-<meta name="description" content="Design Quest: petualangan labirin bertema istilah desain grafis. Kumpulkan kunci, kalahkan penjaga dengan jawaban yang benar, dan keluar dari labirin.">
-<title>Design Quest · Petualangan Istilah Desain Grafis</title>
+<meta name="description" content="Design Quest Blocky: petualangan bertema istilah desain grafis dengan gaya blok. Kalahkan penjaga, kumpulkan kunci, dan selesaikan 3 level.">
+<title>Design Quest · Blocky Adventure</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
 <style>
   :root {
     --bg1: #0b1020; --bg2: #1a1f3d;
-    --glass: rgba(255,255,255,0.06); --border: rgba(255,255,255,0.12);
+    --glass: rgba(255,255,255,0.06); --glass2: rgba(255,255,255,0.1);
+    --border: rgba(255,255,255,0.14);
     --text: #e5e7eb; --muted: #9ca3af;
-    --accent: #7c5cff; --accent2: #22d3ee; --ok: #22c55e; --bad: #ef4444; --gold: #facc15;
+    --ok: #22c55e; --bad: #ef4444; --gold: #facc15;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; color: var(--text);
     font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background:
-      radial-gradient(1000px 500px at 0% -10%, rgba(124,92,255,0.35), transparent 60%),
-      radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.25), transparent 55%),
+      radial-gradient(900px 500px at 0% -10%, rgba(124,92,255,0.35), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.22), transparent 55%),
       linear-gradient(160deg, var(--bg1), var(--bg2));
     background-attachment: fixed;
-    display: flex; justify-content: center; padding: 20px 14px 40px;
+    display: flex; justify-content: center; padding: 16px 12px 40px;
     -webkit-tap-highlight-color: transparent;
   }
-  .app { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+  .app { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
+
   header { text-align: center; }
   h1 {
-    margin: 4px 0 2px; font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 800; letter-spacing: -0.02em;
-    background: linear-gradient(90deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin: 2px 0 0; font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 900; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #fde047, #67e8f9, #c4b5fd);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .sub { margin: 0; color: var(--muted); font-size: 0.85rem; }
+  #title { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
 
-  .card {
-    background: var(--glass); border: 1px solid var(--border); border-radius: 16px;
-    padding: 14px 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  .hud {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
   }
-  .stats { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
-  .pill {
-    background: var(--glass); border: 1px solid var(--border); padding: 6px 14px;
-    border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+  .chip {
+    background: var(--glass); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 10px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center;
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
-  .pill b { color: #fff; }
+  .chip b { color: #fff; font-size: 0.95rem; }
+  #hp { color: #f87171; letter-spacing: 1px; }
 
-  #log {
-    margin: 0; min-height: 48px; text-align: center; font-size: 0.95rem;
-    color: #fde68a; font-weight: 500; display: flex; align-items: center; justify-content: center;
+  .stage {
+    position: relative; border-radius: 18px; overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.05);
   }
-  #log.good { color: #86efac; }
-  #log.bad { color: #fca5a5; }
+  #cv {
+    display: block; width: 100%; height: auto; touch-action: none; cursor: pointer;
+    background: #0a1020;
+  }
 
-  #map {
-    display: grid; gap: 3px; width: 100%; aspect-ratio: 1 / 1; padding: 8px;
-    background: var(--glass); border: 1px solid var(--border); border-radius: 18px;
+  #msg {
+    margin: 0; min-height: 44px; text-align: center; font-size: 0.95rem; font-weight: 600;
+    color: #fde68a; padding: 6px 10px; border-radius: 12px; background: var(--glass);
+    border: 1px solid var(--border);
   }
-  .t {
-    border-radius: 6px; display: flex; align-items: center; justify-content: center;
-    font-size: clamp(14px, 4.2vw, 20px); user-select: none; position: relative;
-  }
-  .t.wall { background: #0f1530; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04); }
-  .t.floor { background: rgba(255,255,255,0.05); }
-  .t.start { background: rgba(34,211,238,0.12); }
-  .t.exit { background: rgba(34,197,94,0.18); box-shadow: inset 0 0 0 2px rgba(34,197,94,0.5); }
-  .t.exit.locked { background: rgba(239,68,68,0.12); box-shadow: inset 0 0 0 2px rgba(239,68,68,0.4); }
-  .t.enemy { background: rgba(239,68,68,0.15); }
-  .t.player {
-    background: rgba(249,115,22,0.22);
-    box-shadow: inset 0 0 0 2px rgba(249,115,22,0.8), 0 0 16px rgba(249,115,22,0.45);
-    animation: bob 1.4s ease-in-out infinite;
-  }
-  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+  #msg.good { color: #86efac; }
+  #msg.bad { color: #fca5a5; }
 
-  .ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
+  .ctrl {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    width: 100%; max-width: 230px; margin: 0 auto;
+  }
   .dp {
-    background: var(--glass); border: 1px solid var(--border); color: var(--text);
-    border-radius: 12px; padding: 14px 0; font-size: 1.2rem; cursor: pointer;
-    user-select: none; transition: transform 0.1s, background 0.2s;
+    background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
+    border: 1px solid var(--border); color: var(--text); border-radius: 14px;
+    padding: 14px 0; font-size: 1.15rem; cursor: pointer; user-select: none;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.3); transition: transform 0.08s;
   }
-  .dp:active { transform: scale(0.94); background: rgba(255,255,255,0.14); }
+  .dp:active { transform: translateY(2px) scale(0.96); }
   .dp.empty { visibility: hidden; }
 
-  .btn {
-    align-self: center; background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16;
-    border: none; padding: 12px 28px; border-radius: 12px; font-weight: 800; font-size: 0.95rem;
-    cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
+  .card {
+    background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 12px;
   }
-  .btn[hidden] { display: none; }
 
-  .modal {
-    position: fixed; inset: 0; background: rgba(5,8,20,0.7); display: flex;
-    align-items: center; justify-content: center; padding: 16px; z-index: 10;
-    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  .overlay, .panel {
+    position: fixed; inset: 0; background: rgba(5,8,20,0.72);
+    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
   }
-  .modal[hidden] { display: none; }
+  .overlay[hidden], .panel[hidden] { display: none; }
   .box {
-    width: 100%; max-width: 420px; background: #141a33; border: 1px solid var(--border);
-    border-radius: 18px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-    animation: pop 0.25s ease;
+    width: 100%; max-width: 400px; background: linear-gradient(180deg, #171e3d, #10162e);
+    border: 1px solid var(--border); border-radius: 20px; padding: 20px;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.55); animation: pop 0.25s ease;
   }
-  .box h2 { margin: 0 0 6px; font-size: 1.15rem; color: #fca5a5; }
-  .box p { margin: 0 0 14px; font-weight: 600; line-height: 1.4; }
+  .box h2 { margin: 0 0 4px; font-size: 1.1rem; color: #fca5a5; }
+  .box p { margin: 0 0 14px; font-weight: 600; line-height: 1.45; }
   .opt {
     display: block; width: 100%; margin-bottom: 8px; text-align: left; padding: 12px 14px;
-    background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 12px;
-    color: var(--text); font-size: 0.95rem; cursor: pointer; transition: background 0.2s;
+    background: var(--glass2); border: 1px solid var(--border); border-radius: 12px;
+    color: var(--text); font-size: 0.95rem; cursor: pointer; transition: background 0.2s, transform 0.1s;
   }
-  .opt:hover { background: rgba(124,92,255,0.25); }
+  .opt:hover:not(:disabled) { background: rgba(124,92,255,0.3); }
+  .opt:active:not(:disabled) { transform: scale(0.98); }
   .opt:disabled { cursor: default; }
   .opt.right { background: rgba(34,197,94,0.3); border-color: var(--ok); }
   .opt.wrong { background: rgba(239,68,68,0.3); border-color: var(--bad); }
 
+  .btn {
+    display: block; width: 100%; margin-top: 4px; background: linear-gradient(135deg, #22c55e, #10b981);
+    color: #052e16; border: none; padding: 12px; border-radius: 12px; font-weight: 800;
+    font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
+  }
+
   .ad-wrap { min-height: 100px; }
 
-  .intro { font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; margin: 0; }
-
-  @keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  @keyframes pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -126,41 +124,33 @@
 <div class="app">
   <header>
     <h1>Design Quest</h1>
-    <p class="sub">Petualangan labirin istilah desain grafis</p>
+    <p id="title">Memuat...</p>
   </header>
 
-  <div class="card">
-    <p class="intro">
-      Kamu adalah desainer muda yang tersesat di Labirin Visualia. Kumpulkan <b>2 kunci</b>
-      dan lewati penjaga dengan menjawab soal tentang istilah desain. Jawaban salah
-      mengurangi nyawa. Temukan <b>🧰 peti</b> untuk memulihkan nyawa, lalu keluar lewat
-      <b>🚪 pintu</b>.
-    </p>
+  <div class="hud">
+    <div class="chip">Nyawa <span id="hp"></span></div>
+    <div class="chip">Koin <b id="coins">0</b></div>
+    <div class="chip">Kunci <b id="keys">0</b></div>
+    <div class="chip">Penjaga <b id="left">0</b></div>
   </div>
 
-  <div class="stats">
-    <span class="pill">❤️ <b id="hp">0</b>/<b id="maxhp">0</b></span>
-    <span class="pill">🔑 <b id="keys">0</b>/2</span>
-    <span class="pill">⚔️ <b id="xp">0</b></span>
+  <div class="stage">
+    <canvas id="cv"></canvas>
   </div>
 
-  <p id="log"></p>
-
-  <div id="map"></div>
+  <p id="msg"></p>
 
   <div class="ctrl">
-    <span></span>
-    <button class="dp" data-d="up" aria-label="Atas">▲</button>
-    <span></span>
+    <span></span><button class="dp" data-d="up" aria-label="Atas">▲</button><span></span>
     <button class="dp" data-d="left" aria-label="Kiri">◀</button>
     <span></span>
     <button class="dp" data-d="right" aria-label="Kanan">▶</button>
-    <span></span>
-    <button class="dp" data-d="down" aria-label="Bawah">▼</button>
-    <span></span>
+    <span></span><button class="dp" data-d="down" aria-label="Bawah">▼</button><span></span>
   </div>
 
-  <button class="btn" id="restart" hidden>Mulai Ulang</button>
+  <div class="card" style="text-align:center;font-size:0.8rem;color:var(--muted)">
+    Desktop: panah atau WASD. HP: tombol atau geser di area peta. Rekor koin tersimpan di browser: <b id="best" style="color:#fff">0</b>
+  </div>
 
   <div class="card ad-wrap">
     <ins class="adsbygoogle"
@@ -172,30 +162,85 @@
   </div>
 </div>
 
-<div class="modal" id="modal" hidden>
+<div class="overlay" id="quiz" hidden>
   <div class="box">
-    <h2 id="enemyName"></h2>
+    <h2 id="qName"></h2>
     <p id="qText"></p>
-    <div id="opts"></div>
+    <div id="qOpts"></div>
+  </div>
+</div>
+
+<div class="panel" id="panel" hidden>
+  <div class="box">
+    <h2 id="pTitle"></h2>
+    <p id="pText"></p>
+    <button class="btn" id="pBtn"></button>
   </div>
 </div>
 
 <script>
-const MAP_ROWS = [
-  "#########",
-  "#S..G...#",
-  "#.###.#.#",
-  "#.#K..#G#",
-  "#.#.#.#.#",
-  "#G..#...#",
-  "###.#.###",
-  "#C..G.K.#",
-  "#######E#"
-];
+/* ===== DATA ===== */
+const T = 48;
+const MAX_HP = 6;
+const DIRS = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
+const ENEMY_NAMES = ["Penjaga Kerning", "Slime Leading", "Robot Tracking", "Monster CMYK", "Bos Grid"];
 
-const ENEMIES = ["Penjaga Kerning", "Bos Tracking", "Penjaga Leading", "Monster CMYK", "Penjaga Grid"];
-const KEYS_NEEDED = 2;
-const START_HP = 5;
+const LEVELS = [
+  {
+    name: "Taman Serif",
+    hint: "Kumpulkan kunci 🔑 untuk membuka pintu. Kalahkan semua penjaga sebelum keluar lewat portal.",
+    theme: { a: "#4ade80", b: "#22c55e", wall: "#94a3b8", top: "#e2e8f0", side: "#475569", glow: "#86efac", door: "#92400e" },
+    rows: [
+      "###########",
+      "#S..$..G..#",
+      "#.###.###.#",
+      "#.#...K.#.#",
+      "#.#.###.#.#",
+      "#...$.G...#",
+      "#.#.#.###.#",
+      "#.#C#.....#",
+      "#.###...D.#",
+      "#...G.$..E#",
+      "###########"
+    ]
+  },
+  {
+    name: "Pantai CMYK",
+    hint: "Hati-hati, para penjaga makin banyak. Peti C memulihkan nyawa.",
+    theme: { a: "#67e8f9", b: "#22d3ee", wall: "#a78bfa", top: "#ddd6fe", side: "#5b21b6", glow: "#a5f3fc", door: "#0e7490" },
+    rows: [
+      "#############",
+      "#S...#......#",
+      "#.###.#####.#",
+      "#.....$#..G.#",
+      "###.###.#.###",
+      "#...#K....#.#",
+      "#.#.#.###.#.#",
+      "#.#...G.#$..#",
+      "#.#####.#.###",
+      "#C..D..G....#",
+      "#####E#######"
+    ]
+  },
+  {
+    name: "Kota RGB",
+    hint: "Level terakhir. Semua penjaga harus dikalahkan sebelum portal terbuka.",
+    theme: { a: "#fbbf24", b: "#f59e0b", wall: "#f472b6", top: "#fbcfe8", side: "#9d174d", glow: "#fde68a", door: "#78350f" },
+    rows: [
+      "###############",
+      "#S.....#.....G#",
+      "#.#####.#####.#",
+      "#.#...$.#.K...#",
+      "#.#.#####.###.#",
+      "#...G.....C..D#",
+      "#.###.#####.#.#",
+      "#.#...$.....#.#",
+      "#.#.###.###.#.#",
+      "#G.........E..#",
+      "###############"
+    ]
+  }
+];
 
 const QUESTIONS = [
   { q: "Jarak antara dua huruf tertentu disebut?", o: ["Kerning", "Tracking", "Leading", "Baseline"], a: 0 },
@@ -207,80 +252,140 @@ const QUESTIONS = [
   { q: "Area tambahan di tepi halaman untuk potongan cetak disebut?", o: ["Bleed", "Kerning", "Gutter", "Serif"], a: 0 },
   { q: "Huruf yang memiliki kaki kecil di ujung garis disebut?", o: ["Sans serif", "Serif", "Script", "Display"], a: 1 },
   { q: "Sistem garis bantu untuk menata layout disebut?", o: ["Grid", "Kerning", "Gamut", "Stroke"], a: 0 },
-  { q: "Kontras tinggi antara teks dan latar umumnya bertujuan untuk?", o: ["Keterbacaan", "Dekorasi saja", "Menyembunyikan teks", "Mengurangi fokus"], a: 0 }
+  { q: "Kontras tinggi antara teks dan latar umumnya bertujuan untuk?", o: ["Keterbacaan", "Dekorasi saja", "Menyembunyikan teks", "Mengurangi fokus"], a: 0 },
+  { q: "Teks yang dibuat tebal disebut?", o: ["Bold", "Italic", "Underline", "Kerning"], a: 0 },
+  { q: "Huruf tanpa kaki di ujung garis disebut?", o: ["Serif", "Sans serif", "Script", "Monospace"], a: 1 },
+  { q: "Format gambar vektor yang umum digunakan?", o: ["JPG", "PNG", "SVG", "GIF"], a: 2 },
+  { q: "Resolusi standar untuk gambar cetak?", o: ["72 dpi", "96 dpi", "150 dpi", "300 dpi"], a: 3 },
+  { q: "Warna komplementer dari biru adalah?", o: ["Merah", "Oranye", "Hijau", "Ungu"], a: 1 }
 ];
 
+/* ===== STATE ===== */
 const $ = id => document.getElementById(id);
-const rows = MAP_ROWS.length, cols = MAP_ROWS[0].length;
-const DIRS = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
-const ICON = { "#": "", ".": "", S: "", E: "🚪", K: "🔑", C: "🧰", G: "👾" };
+const cv = $("cv"), ctx = cv.getContext("2d");
+const dpr = Math.max(1, window.devicePixelRatio || 1);
 
-let grid, px, py, hp, keys, xp, busy, over;
+const S = {
+  level: 0, grid: [], px: 0, py: 0, vx: 0, vy: 0,
+  hp: MAX_HP, keys: 0, coins: 0, enemiesLeft: 0,
+  mode: "play", busy: false, quizAt: null,
+  time: 0, shake: 0, parts: [], texts: [], bag: []
+};
 
-function reset() {
-  grid = MAP_ROWS.map(r => r.split(""));
-  for (let y = 0; y < rows; y++)
-    for (let x = 0; x < cols; x++)
-      if (grid[y][x] === "S") { px = x; py = y; grid[y][x] = "."; }
-  hp = START_HP; keys = 0; xp = 0; busy = false; over = false;
-  $("restart").hidden = true;
-  $("modal").hidden = true;
-  say("Kamu tiba di Labirin Visualia. Cari kunci dan hati-hati dengan para penjaga.");
-  render();
+const rand = n => Math.floor(Math.random() * n);
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const isMoving = () => Math.abs(S.px - S.vx) + Math.abs(S.py - S.vy) > 0.03;
+
+/* ===== STORAGE ===== */
+function bestVal() {
+  try { return +localStorage.getItem("dq-best") || 0; } catch (e) { return 0; }
+}
+function saveBest() {
+  try { if (S.coins > bestVal()) localStorage.setItem("dq-best", S.coins); } catch (e) {}
 }
 
-function say(text, cls = "") {
-  const el = $("log");
+/* ===== UI HELPERS ===== */
+function msg(text, cls = "") {
+  const el = $("msg");
   el.className = cls;
   el.textContent = text;
 }
 
-function render() {
-  $("hp").textContent = hp;
-  $("maxhp").textContent = START_HP;
-  $("keys").textContent = keys;
-  $("xp").textContent = xp;
-
-  const exitLocked = keys < KEYS_NEEDED;
-  let html = "";
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      const ch = grid[y][x];
-      let cls = "t", icon = "";
-      if (x === px && y === py) { cls += " player"; icon = "🧑‍🎨"; }
-      else if (ch === "#") cls += " wall";
-      else if (ch === "G") { cls += " enemy"; icon = ICON.G; }
-      else if (ch === "K") { cls += " floor"; icon = ICON.K; }
-      else if (ch === "C") { cls += " floor"; icon = ICON.C; }
-      else if (ch === "E") { cls += " exit" + (exitLocked ? " locked" : ""); icon = ICON.E; }
-      else cls += " floor";
-      html += `<div class="${cls}">${icon}</div>`;
-    }
-  }
-  $("map").style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
-  $("map").innerHTML = html;
+function hud() {
+  $("hp").textContent = "♥".repeat(S.hp) + "♡".repeat(MAX_HP - S.hp);
+  $("coins").textContent = S.coins;
+  $("keys").textContent = S.keys;
+  $("left").textContent = S.enemiesLeft;
+  $("best").textContent = Math.max(bestVal(), S.coins);
+  $("title").textContent = `Level ${S.level + 1} · ${LEVELS[S.level].name}`;
 }
 
-function move(dir) {
-  if (busy || over) return;
-  const [dx, dy] = DIRS[dir];
-  const nx = px + dx, ny = py + dy;
-  if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return;
-  if (grid[ny][nx] === "#") return;
+function panel(title, text, btn, fn) {
+  $("pTitle").textContent = title;
+  $("pText").textContent = text;
+  $("pBtn").textContent = btn;
+  $("pBtn").onclick = () => { $("panel").hidden = true; fn(); };
+  $("panel").hidden = false;
+}
 
-  px = nx; py = ny;
-  const ch = grid[py][px];
+/* ===== EFFECTS ===== */
+const px2 = c => (c + 0.5) * T;
+function burst(c, r, color, n = 14) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 120;
+    S.parts.push({ x: px2(c), y: px2(r), vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60, life: 0.6 + Math.random() * 0.4, max: 1, color, size: 3 + Math.random() * 4 });
+  }
+}
+function floatText(c, r, text, color) {
+  S.texts.push({ x: px2(c), y: px2(r) - 10, text, color, life: 1 });
+}
 
-  if (ch === "K") {
-    keys++;
-    grid[py][px] = ".";
-    say(`Kamu menemukan kunci! (${keys}/${KEYS_NEEDED})`, "good");
-  } else if (ch === "C") {
-    const before = hp;
-    hp = Math.min(START_HP, hp + 2);
-    grid[py][px] = ".";
-    say(hp > before ? "Peti berisi ramuan. Nyawa dipulihkan!" : "Peti kosong. Nyawa kamu sudah penuh.", "good");
-  } else if (ch === "G") {
-    openQuiz(px, py);
-    return;
-  } else if
+/* ===== LEVEL FLOW ===== */
+function loadLevel(i) {
+  S.level = i;
+  S.grid = LEVELS[i].rows.map(row => row.split(""));
+  S.enemiesLeft = 0;
+  S.keys = 0;
+  S.busy = false;
+  S.mode = "play";
+  S.parts = []; S.texts = [];
+  for (let r = 0; r < S.grid.length; r++) {
+    for (let c = 0; c < S.grid[r].length; c++) {
+      const ch = S.grid[r][c];
+      if (ch === "S") { S.px = S.vx = c; S.py = S.vy = r; S.grid[r][c] = "."; }
+      if (ch === "G") S.enemiesLeft++;
+    }
+  }
+  cv.width = S.grid[0].length * T * dpr;
+  cv.height = S.grid.length * T * dpr;
+  msg(LEVELS[i].hint);
+  hud();
+}
+
+function startGame() {
+  S.hp = MAX_HP;
+  S.coins = 0;
+  loadLevel(0);
+}
+
+function gameOver() {
+  S.mode = "over";
+  panel("💀 Kalah", "Nyawa habis. Para penjaga mengalahkanmu. Ulangi level ini?", "Ulangi Level", () => {
+    S.hp = MAX_HP;
+    loadLevel(S.level);
+  });
+}
+
+function levelComplete() {
+  S.mode = "over";
+  S.coins += 20;
+  saveBest();
+  hud();
+  if (S.level === LEVELS.length - 1) {
+    panel("🏆 Kamu Menang!", `Semua level selesai. Total koin: ${S.coins}. Desainmu sudah tajam!`, "Main Lagi", startGame);
+  } else {
+    panel("✅ Level Selesai!", `+20 koin bonus. Lanjut ke ${LEVELS[S.level + 1].name}?`, "Level Berikutnya", () => {
+      S.hp = Math.min(MAX_HP, S.hp + 1);
+      loadLevel(S.level + 1);
+    });
+  }
+}
+
+/* ===== QUIZ ===== */
+function nextQuestion() {
+  if (S.bag.length === 0) S.bag = shuffle([...QUESTIONS]);
+  return S.bag.pop();
+}
+
+function startQuiz(c, r) {
+  S.busy = true;
+  S.quizAt = { c, r };
+  const q = nextQuestion();
+  $("qName").textContent = "⚔️ " + ENEMY_NAMES[(c * 3 + r) % ENEMY_NAMES.length] + " menghadang!";
+  $("qText").textContent = q.q;
+  const box = $("qOpts");
+  box.innerHTML = "";
+  shuffle(q.o.map((t, i) => ({ t, ok: i === q.a }))).forEach(o => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent =
