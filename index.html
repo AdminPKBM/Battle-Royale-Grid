@@ -2,132 +2,122 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0b1020">
-<meta name="description" content="Design Quest: petualangan blok bertema istilah desain grafis. Ambil kunci lewat soal, kalahkan penjaga, dan bermain multiplayer bersama teman.">
-<title>Design Quest · Blocky Multiplayer</title>
+<meta name="description" content="Design Quest: petualangan labirin bertema istilah desain grafis. Kumpulkan kunci, kalahkan penjaga dengan jawaban yang benar, dan keluar dari labirin.">
+<title>Design Quest · Petualangan Istilah Desain Grafis</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
-  [hidden] { display: none !important; }
   :root {
     --bg1: #0b1020; --bg2: #1a1f3d;
-    --glass: rgba(255,255,255,0.06); --glass2: rgba(255,255,255,0.1);
-    --border: rgba(255,255,255,0.14);
+    --glass: rgba(255,255,255,0.06); --border: rgba(255,255,255,0.12);
     --text: #e5e7eb; --muted: #9ca3af;
-    --ok: #22c55e; --bad: #ef4444;
+    --accent: #7c5cff; --accent2: #22d3ee; --ok: #22c55e; --bad: #ef4444; --gold: #facc15;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; min-height: 100vh; color: var(--text);
     font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background:
-      radial-gradient(900px 500px at 0% -10%, rgba(124,92,255,0.35), transparent 60%),
-      radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.22), transparent 55%),
+      radial-gradient(1000px 500px at 0% -10%, rgba(124,92,255,0.35), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(34,211,238,0.25), transparent 55%),
       linear-gradient(160deg, var(--bg1), var(--bg2));
     background-attachment: fixed;
-    display: flex; justify-content: center; padding: 16px 12px 40px;
+    display: flex; justify-content: center; padding: 20px 14px 40px;
     -webkit-tap-highlight-color: transparent;
   }
-  .app { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
-
+  .app { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
   header { text-align: center; }
   h1 {
-    margin: 2px 0 0; font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 900; letter-spacing: -0.02em;
-    background: linear-gradient(90deg, #fde047, #67e8f9, #c4b5fd);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
+    margin: 4px 0 2px; font-size: clamp(1.5rem, 5vw, 1.9rem); font-weight: 800; letter-spacing: -0.02em;
+    background: linear-gradient(90deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  #title { margin: 2px 0 0; color: var(--muted); font-size: 0.88rem; font-weight: 600; }
+  .sub { margin: 0; color: var(--muted); font-size: 0.85rem; }
 
-  .hud { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .chip {
-    background: var(--glass); border: 1px solid var(--border); border-radius: 12px;
-    padding: 8px 12px; font-size: 0.82rem; display: flex; justify-content: space-between; align-items: center;
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  .card {
+    background: var(--glass); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
   }
-  .chip b { color: #fff; font-size: 0.95rem; }
-  #hp { color: #f87171; letter-spacing: 1px; }
-
-  .plist { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
-  .pchip {
-    background: var(--glass); border: 1px solid var(--border); border-radius: 999px;
-    padding: 4px 10px; font-size: 0.75rem; font-weight: 600;
+  .stats { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .pill {
+    background: var(--glass); border: 1px solid var(--border); padding: 6px 14px;
+    border-radius: 999px; font-size: 0.85rem; font-weight: 600;
   }
+  .pill b { color: #fff; }
 
-  .stage { border-radius: 18px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 16px 40px rgba(0,0,0,0.45); background: #0a1020; }
-  #cv { display: block; width: 100%; height: auto; touch-action: none; cursor: pointer; }
-
-  #msg {
-    margin: 0; min-height: 44px; display: flex; align-items: center; justify-content: center;
-    text-align: center; font-size: 0.95rem; font-weight: 600; color: #fde68a;
-    padding: 8px 12px; border-radius: 12px; background: var(--glass); border: 1px solid var(--border);
+  #log {
+    margin: 0; min-height: 48px; text-align: center; font-size: 0.95rem;
+    color: #fde68a; font-weight: 500; display: flex; align-items: center; justify-content: center;
   }
-  #msg.good { color: #86efac; }
-  #msg.bad { color: #fca5a5; }
+  #log.good { color: #86efac; }
+  #log.bad { color: #fca5a5; }
 
-  #errbox {
-    background: rgba(239,68,68,0.15); border: 1px solid var(--bad); color: #fecaca;
-    border-radius: 12px; padding: 10px 12px; font-size: 0.85rem; word-break: break-word;
+  #map {
+    display: grid; gap: 3px; width: 100%; aspect-ratio: 1 / 1; padding: 8px;
+    background: var(--glass); border: 1px solid var(--border); border-radius: 18px;
   }
+  .t {
+    border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-size: clamp(14px, 4.2vw, 20px); user-select: none; position: relative;
+  }
+  .t.wall { background: #0f1530; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04); }
+  .t.floor { background: rgba(255,255,255,0.05); }
+  .t.start { background: rgba(34,211,238,0.12); }
+  .t.exit { background: rgba(34,197,94,0.18); box-shadow: inset 0 0 0 2px rgba(34,197,94,0.5); }
+  .t.exit.locked { background: rgba(239,68,68,0.12); box-shadow: inset 0 0 0 2px rgba(239,68,68,0.4); }
+  .t.enemy { background: rgba(239,68,68,0.15); }
+  .t.player {
+    background: rgba(249,115,22,0.22);
+    box-shadow: inset 0 0 0 2px rgba(249,115,22,0.8), 0 0 16px rgba(249,115,22,0.45);
+    animation: bob 1.4s ease-in-out infinite;
+  }
+  @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
 
-  .ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 230px; margin: 0 auto; }
+  .ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
   .dp {
-    background: linear-gradient(180deg, rgba(255,255,255,0.12), rgba(255,255,255,0.04));
-    border: 1px solid var(--border); color: var(--text); border-radius: 14px;
-    padding: 14px 0; font-size: 1.15rem; cursor: pointer; user-select: none;
-    box-shadow: 0 6px 14px rgba(0,0,0,0.3); transition: transform 0.08s;
+    background: var(--glass); border: 1px solid var(--border); color: var(--text);
+    border-radius: 12px; padding: 14px 0; font-size: 1.2rem; cursor: pointer;
+    user-select: none; transition: transform 0.1s, background 0.2s;
   }
-  .dp:active { transform: translateY(2px) scale(0.96); }
+  .dp:active { transform: scale(0.94); background: rgba(255,255,255,0.14); }
+  .dp.empty { visibility: hidden; }
 
-  .card { background: var(--glass); border: 1px solid var(--border); border-radius: 16px; padding: 12px; }
-  .info { text-align: center; font-size: 0.8rem; color: var(--muted); }
-  .info b { color: #fff; }
-  .ad-wrap { min-height: 100px; }
-
-  .overlay {
-    position: fixed; inset: 0; background: rgba(5,8,20,0.72);
-    display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20;
-    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px); overflow-y: auto;
+  .btn {
+    align-self: center; background: linear-gradient(135deg, #22c55e, #10b981); color: #052e16;
+    border: none; padding: 12px 28px; border-radius: 12px; font-weight: 800; font-size: 0.95rem;
+    cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
   }
-  #lobby { z-index: 30; }
+  .btn[hidden] { display: none; }
+
+  .modal {
+    position: fixed; inset: 0; background: rgba(5,8,20,0.7); display: flex;
+    align-items: center; justify-content: center; padding: 16px; z-index: 10;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  }
+  .modal[hidden] { display: none; }
   .box {
-    width: 100%; max-width: 400px; background: linear-gradient(180deg, #171e3d, #10162e);
-    border: 1px solid var(--border); border-radius: 20px; padding: 20px;
-    box-shadow: 0 24px 60px rgba(0,0,0,0.55); animation: pop 0.25s ease;
+    width: 100%; max-width: 420px; background: #141a33; border: 1px solid var(--border);
+    border-radius: 18px; padding: 20px; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+    animation: pop 0.25s ease;
   }
-  .box h2 { margin: 0 0 4px; font-size: 1.1rem; color: #fca5a5; }
-  .box p { margin: 0 0 12px; font-weight: 600; line-height: 1.45; }
-  .hintp { font-weight: 500 !important; font-size: 0.85rem; color: var(--muted); }
+  .box h2 { margin: 0 0 6px; font-size: 1.15rem; color: #fca5a5; }
+  .box p { margin: 0 0 14px; font-weight: 600; line-height: 1.4; }
   .opt {
     display: block; width: 100%; margin-bottom: 8px; text-align: left; padding: 12px 14px;
-    background: var(--glass2); border: 1px solid var(--border); border-radius: 12px;
-    color: var(--text); font-size: 0.95rem; cursor: pointer; transition: background 0.2s, transform 0.1s;
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border); border-radius: 12px;
+    color: var(--text); font-size: 0.95rem; cursor: pointer; transition: background 0.2s;
   }
-  .opt:hover:not(:disabled) { background: rgba(124,92,255,0.3); }
-  .opt:active:not(:disabled) { transform: scale(0.98); }
+  .opt:hover { background: rgba(124,92,255,0.25); }
   .opt:disabled { cursor: default; }
   .opt.right { background: rgba(34,197,94,0.3); border-color: var(--ok); }
   .opt.wrong { background: rgba(239,68,68,0.3); border-color: var(--bad); }
 
-  .btn {
-    display: block; width: 100%; margin-bottom: 8px; background: linear-gradient(135deg, #22c55e, #10b981);
-    color: #052e16; border: none; padding: 12px; border-radius: 12px; font-weight: 800;
-    font-size: 0.95rem; cursor: pointer; box-shadow: 0 8px 22px rgba(34,197,94,0.35);
-  }
-  .btn2 { background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; box-shadow: 0 8px 22px rgba(99,102,241,0.35); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
-  .inp {
-    display: block; width: 100%; margin-bottom: 8px; padding: 12px; border-radius: 12px;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 0.95rem;
-    outline: none;
-  }
-  .inp:focus { border-color: var(--accent, #8b5cf6); }
-  .sep { text-align: center; font-size: 0.8rem; color: var(--muted); margin: 12px 0; }
-  .err { color: #fca5a5 !important; font-size: 0.85rem; min-height: 1em; }
-  .note { color: var(--muted) !important; font-size: 0.8rem; }
+  .ad-wrap { min-height: 100px; }
 
-  @keyframes pop { from { transform: scale(0.92); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .intro { font-size: 0.92rem; line-height: 1.5; color: #cbd5e1; margin: 0; }
+
+  @keyframes pop { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -136,35 +126,41 @@
 <div class="app">
   <header>
     <h1>Design Quest</h1>
-    <p id="title">Memuat...</p>
+    <p class="sub">Petualangan labirin istilah desain grafis</p>
   </header>
 
-  <div class="hud">
-    <div class="chip"><span>Nyawa</span><b id="hp">♥♥♥♥♥♥</b></div>
-    <div class="chip"><span>Koin</span><b id="coins">0</b></div>
-    <div class="chip"><span>Kunci</span><b id="keys">0</b></div>
-    <div class="chip"><span>Penjaga</span><b id="left">0</b></div>
+  <div class="card">
+    <p class="intro">
+      Kamu adalah desainer muda yang tersesat di Labirin Visualia. Kumpulkan <b>2 kunci</b>
+      dan lewati penjaga dengan menjawab soal tentang istilah desain. Jawaban salah
+      mengurangi nyawa. Temukan <b>🧰 peti</b> untuk memulihkan nyawa, lalu keluar lewat
+      <b>🚪 pintu</b>.
+    </p>
   </div>
 
-  <div class="card plist" id="plist" hidden></div>
+  <div class="stats">
+    <span class="pill">❤️ <b id="hp">0</b>/<b id="maxhp">0</b></span>
+    <span class="pill">🔑 <b id="keys">0</b>/2</span>
+    <span class="pill">⚔️ <b id="xp">0</b></span>
+  </div>
 
-  <div class="stage"><canvas id="cv" width="480" height="360"></canvas></div>
+  <p id="log"></p>
 
-  <p id="msg">Memuat game…</p>
-  <div id="errbox" hidden></div>
+  <div id="map"></div>
 
   <div class="ctrl">
-    <span></span><button class="dp" data-d="up" aria-label="Atas">▲</button><span></span>
+    <span></span>
+    <button class="dp" data-d="up" aria-label="Atas">▲</button>
+    <span></span>
     <button class="dp" data-d="left" aria-label="Kiri">◀</button>
     <span></span>
     <button class="dp" data-d="right" aria-label="Kanan">▶</button>
-    <span></span><button class="dp" data-d="down" aria-label="Bawah">▼</button><span></span>
+    <span></span>
+    <button class="dp" data-d="down" aria-label="Bawah">▼</button>
+    <span></span>
   </div>
 
-  <div class="card info">
-    Desktop: panah atau WASD. HP: tombol ▲▼◀▶ atau geser di peta.
-    Rekor koin di browser ini: <b id="best">0</b>
-  </div>
+  <button class="btn" id="restart" hidden>Mulai Ulang</button>
 
   <div class="card ad-wrap">
     <ins class="adsbygoogle"
@@ -176,906 +172,206 @@
   </div>
 </div>
 
-<div class="overlay" id="lobby">
+<div class="modal" id="modal" hidden>
   <div class="box">
-    <h2 style="color:#fff">Pilih Mode</h2>
-    <p>Masukkan nama, lalu pilih cara bermain.</p>
-    <input class="inp" id="pname" maxlength="14" placeholder="Nama kamu">
-    <button class="btn" id="bSolo">🎮 Main Sendiri</button>
-    <div class="sep">— Multiplayer —</div>
-    <button class="btn btn2" id="bCreate">➕ Buat Room Baru</button>
-    <input class="inp" id="pcode" maxlength="5" placeholder="Kode room, misal K7QWE" style="text-transform:uppercase">
-    <button class="btn btn2" id="bJoin">🚪 Gabung Room</button>
-    <p class="err" id="lerr"></p>
-    <p class="note" id="lnote"></p>
-  </div>
-</div>
-
-<div class="overlay" id="quiz" hidden>
-  <div class="box">
-    <h2 id="qName"></h2>
+    <h2 id="enemyName"></h2>
     <p id="qText"></p>
-    <p class="hintp" id="qHint"></p>
-    <div id="qOpts"></div>
-  </div>
-</div>
-
-<div class="overlay" id="panel" hidden>
-  <div class="box">
-    <h2 id="pTitle"></h2>
-    <p id="pText"></p>
-    <button class="btn" id="pBtn"></button>
+    <div id="opts"></div>
   </div>
 </div>
 
 <script>
-(function () {
-  "use strict";
+const MAP_ROWS = [
+  "#########",
+  "#S..G...#",
+  "#.###.#.#",
+  "#.#K..#G#",
+  "#.#.#.#.#",
+  "#G..#...#",
+  "###.#.###",
+  "#C..G.K.#",
+  "#######E#"
+];
 
-  /* ================= KONFIGURASI FIREBASE =================
-     Isi dengan data dari Firebase Console (Project settings → Your apps → Config).
-     Kosongkan jika ingin hanya bermain sendiri. */
-  const FIREBASE_CONFIG = {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",   // contoh: https://nama-proyek-default-rtdb.firebaseio.com
-    projectId: "",
-    appId: ""
-  };
+const ENEMIES = ["Penjaga Kerning", "Bos Tracking", "Penjaga Leading", "Monster CMYK", "Penjaga Grid"];
+const KEYS_NEEDED = 2;
+const START_HP = 5;
 
-  /* ================= DATA ================= */
-  const T = 40;
-  const MAX_HP = 6;
-  const RESPAWN_HP = 3;
-  const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
-  const ENEMY_NAMES = ["Penjaga Kerning", "Slime Leading", "Robot Tracking", "Monster CMYK", "Bos Grid"];
-  const PALETTE = ["#2563eb", "#db2777", "#16a34a", "#9333ea", "#ea580c", "#0891b2"];
+const QUESTIONS = [
+  { q: "Jarak antara dua huruf tertentu disebut?", o: ["Kerning", "Tracking", "Leading", "Baseline"], a: 0 },
+  { q: "Jarak keseluruhan antarhuruf dalam satu blok teks disebut?", o: ["Kerning", "Tracking", "Leading", "Ascender"], a: 1 },
+  { q: "Jarak vertikal antarbaris teks disebut?", o: ["Kerning", "Tracking", "Leading", "X-height"], a: 2 },
+  { q: "Model warna yang digunakan untuk cetak?", o: ["RGB", "CMYK", "HSL", "Lab"], a: 1 },
+  { q: "Model warna yang digunakan untuk layar?", o: ["CMYK", "Pantone", "RGB", "Grayscale"], a: 2 },
+  { q: "Prinsip yang mengatur tingkat kepentingan elemen secara visual?", o: ["Hierarki visual", "Kerning", "Bleed", "Gutter"], a: 0 },
+  { q: "Area tambahan di tepi halaman untuk potongan cetak disebut?", o: ["Bleed", "Kerning", "Gutter", "Serif"], a: 0 },
+  { q: "Huruf yang memiliki kaki kecil di ujung garis disebut?", o: ["Sans serif", "Serif", "Script", "Display"], a: 1 },
+  { q: "Sistem garis bantu untuk menata layout disebut?", o: ["Grid", "Kerning", "Gamut", "Stroke"], a: 0 },
+  { q: "Kontras tinggi antara teks dan latar umumnya bertujuan untuk?", o: ["Keterbacaan", "Dekorasi saja", "Menyembunyikan teks", "Mengurangi fokus"], a: 0 }
+];
 
-  /*
-    # dinding  . lantai  S mulai  E portal  D pintu (butuh kunci)
-    K kunci (soal)  $ koin  C peti  G penjaga (soal)
-  */
-  const LEVELS = [
-    {
-      name: "Taman Serif",
-      hint: "Ambil kunci 🔑 lalu jawab soalnya. Kalahkan semua penjaga sebelum keluar lewat portal.",
-      theme: { a: "#4ade80", b: "#22c55e", wall: "#94a3b8", top: "#e2e8f0", side: "#475569", glow: "#86efac", door: "#92400e" },
-      rows: [
-        "###########",
-        "#S..$..G..#",
-        "#.###.###.#",
-        "#.#...K.#.#",
-        "#.#.###.#.#",
-        "#...$.G...#",
-        "#.#.#.###.#",
-        "#.#C#.....#",
-        "#.###...D.#",
-        "#...G.$..E#",
-        "###########"
-      ]
-    },
-    {
-      name: "Pantai CMYK",
-      hint: "Penjaga makin banyak. Peti C memulihkan nyawa.",
-      theme: { a: "#67e8f9", b: "#22d3ee", wall: "#a78bfa", top: "#ddd6fe", side: "#5b21b6", glow: "#a5f3fc", door: "#0e7490" },
-      rows: [
-        "#############",
-        "#S...#......#",
-        "#.###.#####.#",
-        "#.....$#..G.#",
-        "###.###.#.###",
-        "#...#K....#.#",
-        "#.#.#.###.#.#",
-        "#.#...G.#$..#",
-        "#.#####.#.###",
-        "#C..D..G....#",
-        "#####E#######"
-      ]
-    },
-    {
-      name: "Kota RGB",
-      hint: "Level terakhir. Semua penjaga harus dikalahkan sebelum portal terbuka.",
-      theme: { a: "#fbbf24", b: "#f59e0b", wall: "#f472b6", top: "#fbcfe8", side: "#9d174d", glow: "#fde68a", door: "#78350f" },
-      rows: [
-        "###############",
-        "#S.....#.....G#",
-        "#.#####.#####.#",
-        "#.#...$.#.K...#",
-        "#.#.#####.###.#",
-        "#...G.....C..D#",
-        "#.###.#####.#.#",
-        "#.#...$.....#.#",
-        "#.#.###.###.#.#",
-        "#G.........E..#",
-        "###############"
-      ]
-    }
-  ];
+const $ = id => document.getElementById(id);
+const rows = MAP_ROWS.length, cols = MAP_ROWS[0].length;
+const DIRS = { up: [0,-1], down: [0,1], left: [-1,0], right: [1,0] };
+const ICON = { "#": "", ".": "", S: "", E: "🚪", K: "🔑", C: "🧰", G: "👾" };
 
-  const QUESTIONS = [
-    { q: "Jarak antara dua huruf tertentu disebut?", o: ["Kerning", "Tracking", "Leading", "Baseline"], a: 0 },
-    { q: "Jarak keseluruhan antarhuruf dalam satu blok teks disebut?", o: ["Kerning", "Tracking", "Leading", "Ascender"], a: 1 },
-    { q: "Jarak vertikal antarbaris teks disebut?", o: ["Kerning", "Tracking", "Leading", "X-height"], a: 2 },
-    { q: "Model warna yang digunakan untuk cetak?", o: ["RGB", "CMYK", "HSL", "Lab"], a: 1 },
-    { q: "Model warna yang digunakan untuk layar?", o: ["CMYK", "Pantone", "RGB", "Grayscale"], a: 2 },
-    { q: "Prinsip yang mengatur tingkat kepentingan elemen secara visual?", o: ["Hierarki visual", "Kerning", "Bleed", "Gutter"], a: 0 },
-    { q: "Area tambahan di tepi halaman untuk potongan cetak disebut?", o: ["Bleed", "Kerning", "Gutter", "Serif"], a: 0 },
-    { q: "Huruf yang memiliki kaki kecil di ujung garis disebut?", o: ["Sans serif", "Serif", "Script", "Display"], a: 1 },
-    { q: "Sistem garis bantu untuk menata layout disebut?", o: ["Grid", "Kerning", "Gamut", "Stroke"], a: 0 },
-    { q: "Kontras tinggi antara teks dan latar umumnya bertujuan untuk?", o: ["Keterbacaan", "Dekorasi saja", "Menyembunyikan teks", "Mengurangi fokus"], a: 0 },
-    { q: "Teks yang dibuat tebal disebut?", o: ["Bold", "Italic", "Underline", "Kerning"], a: 0 },
-    { q: "Huruf tanpa kaki di ujung garis disebut?", o: ["Serif", "Sans serif", "Script", "Monospace"], a: 1 },
-    { q: "Format gambar vektor yang umum digunakan?", o: ["JPG", "PNG", "SVG", "GIF"], a: 2 },
-    { q: "Resolusi standar untuk gambar cetak?", o: ["72 dpi", "96 dpi", "150 dpi", "300 dpi"], a: 3 },
-    { q: "Warna komplementer dari biru adalah?", o: ["Merah", "Oranye", "Hijau", "Ungu"], a: 1 }
-  ];
+let grid, px, py, hp, keys, xp, busy, over;
 
-  /* ================= ELEMENTS & STATE ================= */
-  const $ = id => document.getElementById(id);
-  const cv = $("cv");
-  const ctx = cv.getContext("2d");
-  const dpr = Math.max(1, window.devicePixelRatio || 1);
+function reset() {
+  grid = MAP_ROWS.map(r => r.split(""));
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++)
+      if (grid[y][x] === "S") { px = x; py = y; grid[y][x] = "."; }
+  hp = START_HP; keys = 0; xp = 0; busy = false; over = false;
+  $("restart").hidden = true;
+  $("modal").hidden = true;
+  say("Kamu tiba di Labirin Visualia. Cari kunci dan hati-hati dengan para penjaga.");
+  render();
+}
 
-  let db = null;
+function say(text, cls = "") {
+  const el = $("log");
+  el.className = cls;
+  el.textContent = text;
+}
 
-  const S = {
-    mode: "solo",          // "solo" | "mp"
-    room: null, uid: null, name: "Pemain", color: "#2563eb",
-    started: false, over: false, busy: false,
-    level: 0, base: [], rows: 0, cols: 0,
-    spawn: { c: 1, r: 1 }, px: 1, py: 1, vx: 1, vy: 1, prevX: 1, prevY: 1,
-    hp: MAX_HP, keys: 0, coins: 0,
-    enemyCells: [], taken: {}, others: {},
-    quizKind: null, quizCell: null, bag: [],
-    time: 0, shake: 0, parts: [], texts: []
-  };
+function render() {
+  $("hp").textContent = hp;
+  $("maxhp").textContent = START_HP;
+  $("keys").textContent = keys;
+  $("xp").textContent = xp;
 
-  /* ================= HELPERS ================= */
-  const rand = n => Math.floor(Math.random() * n);
-
-  function shuffle(a) {
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = rand(i + 1);
-      const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
-    }
-    return a;
-  }
-
-  const K = (lvl, r, c) => "L" + lvl + "_" + r + "_" + c;
-  const ref = path => db.ref("rooms/" + S.room + "/" + path);
-
-  function bestVal() {
-    try { return Number(localStorage.getItem("dq-best")) || 0; } catch (e) { return 0; }
-  }
-  function saveBest() {
-    try { if (S.coins > bestVal()) localStorage.setItem("dq-best", String(S.coins)); } catch (e) {}
-  }
-
-  function showError(err) {
-    const box = $("errbox");
-    box.hidden = false;
-    box.textContent = "Ada masalah: " + (err && err.message ? err.message : String(err));
-    console.error(err);
-  }
-  window.addEventListener("error", e => showError(e.error || e.message));
-  window.addEventListener("unhandledrejection", e => showError(e.reason));
-
-  function msg(text, cls) {
-    const el = $("msg");
-    el.className = cls || "";
-    el.textContent = text;
-  }
-
-  function enemiesLeft() {
-    return S.enemyCells.filter(([r, c]) => !S.taken[K(S.level, r, c)]).length;
-  }
-
-  // Keadaan sel setelah memperhitungkan item yang sudah diambil siapa pun.
-  function eff(r, c) {
-    if (!S.base.length) return "#";
-    const ch = S.base[r][c];
-    if (ch === "S") return ".";
-    if ("KD$CG".indexOf(ch) >= 0 && S.taken[K(S.level, r, c)]) return ".";
-    return ch;
-  }
-
-  function hud() {
-    $("hp").textContent = "♥".repeat(Math.max(0, S.hp)) + "♡".repeat(Math.max(0, MAX_HP - S.hp));
-    $("coins").textContent = S.coins;
-    $("keys").textContent = S.keys;
-    $("left").textContent = enemiesLeft();
-    $("best").textContent = Math.max(bestVal(), S.coins);
-    const lv = "Level " + (S.level + 1) + " · " + LEVELS[S.level].name;
-    $("title").textContent = S.mode === "mp" ? "Room " + S.room + " · " + lv : lv;
-  }
-
-  function panel(title, text, btnText, onClick) {
-    S.busy = true;
-    $("pTitle").textContent = title;
-    $("pText").textContent = text;
-    $("pBtn").textContent = btnText;
-    $("pBtn").onclick = () => { $("panel").hidden = true; S.busy = false; onClick(); };
-    $("panel").hidden = false;
-  }
-
-  /* Klaim item bersama. Di mode multiplayer, hanya satu pemain yang berhasil. */
-  function claim(k) {
-    if (S.mode === "solo") {
-      if (S.taken[k]) return Promise.resolve(false);
-      S.taken[k] = true;
-      return Promise.resolve(true);
-    }
-    return new Promise(resolve => {
-      ref("taken/" + k).transaction(v => (v ? undefined : true), (err, committed) => {
-        resolve(!err && !!committed);
-      });
-    });
-  }
-
-  /* ================= EFFECTS ================= */
-  const center = c => (c + 0.5) * T;
-
-  function burst(c, r, color, n) {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const sp = 60 + Math.random() * 120;
-      S.parts.push({
-        x: center(c), y: center(r),
-        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
-        life: 0.6 + Math.random() * 0.4, color: color, size: 3 + Math.random() * 4
-      });
+  const exitLocked = keys < KEYS_NEEDED;
+  let html = "";
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      const ch = grid[y][x];
+      let cls = "t", icon = "";
+      if (x === px && y === py) { cls += " player"; icon = "🧑‍🎨"; }
+      else if (ch === "#") cls += " wall";
+      else if (ch === "G") { cls += " enemy"; icon = ICON.G; }
+      else if (ch === "K") { cls += " floor"; icon = ICON.K; }
+      else if (ch === "C") { cls += " floor"; icon = ICON.C; }
+      else if (ch === "E") { cls += " exit" + (exitLocked ? " locked" : ""); icon = ICON.E; }
+      else cls += " floor";
+      html += `<div class="${cls}">${icon}</div>`;
     }
   }
-  function floatText(c, r, text, color) {
-    S.texts.push({ x: center(c), y: center(r) - 10, text: text, color: color, life: 1 });
+  $("map").style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  $("map").innerHTML = html;
+}
+
+function move(dir) {
+  if (busy || over) return;
+  const [dx, dy] = DIRS[dir];
+  const nx = px + dx, ny = py + dy;
+  if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return;
+  if (grid[ny][nx] === "#") return;
+
+  px = nx; py = ny;
+  const ch = grid[py][px];
+
+  if (ch === "K") {
+    keys++;
+    grid[py][px] = ".";
+    say(`Kamu menemukan kunci! (${keys}/${KEYS_NEEDED})`, "good");
+  } else if (ch === "C") {
+    const before = hp;
+    hp = Math.min(START_HP, hp + 2);
+    grid[py][px] = ".";
+    say(hp > before ? "Peti berisi ramuan. Nyawa dipulihkan!" : "Peti kosong. Nyawa kamu sudah penuh.", "good");
+  } else if (ch === "G") {
+    openQuiz(px, py);
+    return;
+  } else if (ch === "E") {
+    if (keys >= KEYS_NEEDED) return win();
+    say(`Pintu terkunci. Kamu butuh ${KEYS_NEEDED} kunci untuk keluar.`, "bad");
+  } else {
+    say("Terus melangkah...");
+  }
+  render();
+}
+
+function openQuiz(x, y) {
+  busy = true;
+  const name = ENEMIES[(x * 7 + y * 3) % ENEMIES.length];
+  const q = QUESTIONS[Math.floor(Math.random() * QUESTIONS.length)];
+  const options = q.o.map((text, i) => ({ text, ok: i === q.a }));
+  for (let i = options.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [options[i], options[j]] = [options[j], options[i]];
   }
 
-  /* ================= SYNC ================= */
-  function sync() {
-    if (S.mode !== "mp" || !S.started) return;
-    ref("players/" + S.uid).update({
-      x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level
-    });
+  $("enemyName").textContent = "⚔️ " + name + " menghadang!";
+  $("qText").textContent = q.q;
+  const wrap = $("opts");
+  wrap.innerHTML = "";
+  options.forEach(opt => {
+    const b = document.createElement("button");
+    b.className = "opt";
+    b.textContent = opt.text;
+    b.addEventListener("click", () => answer(opt, x, y, wrap));
+    wrap.appendChild(b);
+  });
+  $("modal").hidden = false;
+}
+
+function answer(opt, x, y, wrap) {
+  [...wrap.children].forEach(b => b.disabled = true);
+  const chosen = [...wrap.children].find(b => b.textContent === opt.text);
+  const correctBtn = [...wrap.children].find(b => b.textContent !== undefined && b !== chosen && false);
+
+  if (opt.ok) {
+    chosen.classList.add("right");
+    xp++;
+    grid[y][x] = ".";
+  } else {
+    chosen.classList.add("wrong");
+    hp--;
   }
 
-  /* ================= LEVEL FLOW ================= */
-  function loadLevel(i) {
-    S.level = i;
-    S.base = LEVELS[i].rows.map(row => row.split(""));
-    S.rows = S.base.length;
-    S.cols = S.base[0].length;
-    S.enemyCells = [];
-    S.busy = false;
-    S.parts = [];
-    S.texts = [];
-
-    for (let r = 0; r < S.rows; r++) {
-      for (let c = 0; c < S.cols; c++) {
-        const ch = S.base[r][c];
-        if (ch === "S") S.spawn = { c: c, r: r };
-        if (ch === "G") S.enemyCells.push([r, c]);
-      }
-    }
-    S.px = S.vx = S.spawn.c;
-    S.py = S.vy = S.spawn.r;
-    S.prevX = S.px;
-    S.prevY = S.py;
-
-    cv.width = S.cols * T * dpr;
-    cv.height = S.rows * T * dpr;
-    msg(LEVELS[i].hint);
-    hud();
-    sync();
-  }
-
-  function respawn() {
-    S.px = S.vx = S.spawn.c;
-    S.py = S.vy = S.spawn.r;
-    S.prevX = S.px;
-    S.prevY = S.py;
-    S.hp = RESPAWN_HP;
-    S.shake = 0.5;
-    msg("Kamu terkalahkan dan kembali ke titik awal dengan " + RESPAWN_HP + " nyawa.", "bad");
-  }
-
-  function levelComplete() {
-    S.coins += 20;
-    saveBest();
-    hud();
-    if (S.level === LEVELS.length - 1) {
-      S.over = true;
-      panel("🏆 Kamu Menang!", "Semua level selesai. Total koin: " + S.coins + ".", "Main Lagi", () => location.reload());
+  setTimeout(() => {
+    $("modal").hidden = true;
+    busy = false;
+    if (opt.ok) {
+      say("Benar! Penjaga terkalahkan.", "good");
     } else {
-      S.hp = Math.min(MAX_HP, S.hp + 1);
-      panel("✅ Level Selesai!", "+20 koin dan +1 nyawa. Lanjut ke " + LEVELS[S.level + 1].name + "?",
-        "Level Berikutnya", () => loadLevel(S.level + 1));
+      say("Salah! Penjaga menyerangmu. -1 nyawa.", "bad");
     }
-  }
-
-  function reachExit() {
-    if (S.mode === "solo") { levelComplete(); return; }
-    S.coins += 20;
-    hud();
-    sync();
-    if (S.level === LEVELS.length - 1) {
-      ref("winner").transaction(v => (v ? undefined : { u: S.uid, n: S.name }), () => {});
-    } else {
-      ref("level").transaction(v => (v === S.level ? S.level + 1 : undefined), () => {});
-    }
-  }
-
-  /* ================= QUIZ ================= */
-  function nextQuestion() {
-    if (!S.bag.length) S.bag = shuffle(QUESTIONS.slice());
-    return S.bag.pop();
-  }
-
-  function startQuiz(kind, c, r) {
-    S.busy = true;
-    S.quizKind = kind;
-    S.quizCell = { c: c, r: r };
-    const q = nextQuestion();
-
-    $("qName").textContent = kind === "key"
-      ? "🔑 Kunci ditemukan!"
-      : "⚔️ " + ENEMY_NAMES[(c * 3 + r) % ENEMY_NAMES.length] + " menghadang!";
-    $("qHint").textContent = kind === "key"
-      ? "Jawab benar untuk mengambil kunci dan melanjutkan. Jawaban salah tidak mengurangi nyawa."
-      : "Jawab benar untuk mengalahkannya. Jawaban salah mengurangi 1 nyawa.";
-    $("qText").textContent = q.q;
-
-    const box = $("qOpts");
-    box.innerHTML = "";
-    shuffle(q.o.map((text, i) => ({ text: text, ok: i === q.a }))).forEach(o => {
-      const b = document.createElement("button");
-      b.className = "opt";
-      b.textContent = o.text;
-      b.dataset.ok = o.ok ? "1" : "0";
-      b.addEventListener("click", () => answer(o.ok, b));
-      box.appendChild(b);
-    });
-    $("quiz").hidden = false;
-  }
-
-  function answer(ok, btn) {
-    Array.from($("qOpts").children).forEach(b => {
-      b.disabled = true;
-      if (b.dataset.ok === "1") b.classList.add("right");
-    });
-    if (!ok) btn.classList.add("wrong");
-
-    const kind = S.quizKind;
-    const cell = S.quizCell;
-
-    setTimeout(() => {
-      $("quiz").hidden = true;
-      S.busy = false;
-      const k = K(S.level, cell.r, cell.c);
-
-      if (ok) {
-        claim(k).then(won => {
-          if (kind === "key") {
-            if (won) {
-              S.keys++;
-              burst(cell.c, cell.r, "#facc15", 16);
-              floatText(cell.c, cell.r, "+1 Kunci", "#fde047");
-              msg("Kunci didapat! Kamu bisa melanjutkan petualangan.", "good");
-            } else {
-              msg("Kunci ini sudah diambil pemain lain.");
-            }
-          } else {
-            if (won) {
-              S.coins += 10;
-              burst(cell.c, cell.r, "#f43f5e", 22);
-              floatText(cell.c, cell.r, "+10", "#fde047");
-              msg("Benar! Penjaga terkalahkan.", "good");
-            } else {
-              msg("Penjaga ini sudah dikalahkan pemain lain.");
-            }
-          }
-          hud();
-          sync();
-        });
-      } else {
-        S.px = S.prevX;
-        S.py = S.prevY;
-        if (kind === "enemy") {
-          S.hp--;
-          S.shake = 0.4;
-          floatText(cell.c, cell.r, "-1 ♥", "#f87171");
-          msg("Salah! Penjaga menyerangmu dan kamu terdorong mundur.", "bad");
-          if (S.hp <= 0) respawn();
-        } else {
-          msg("Jawaban salah. Kunci belum didapat, coba lagi.", "bad");
-        }
-        hud();
-        sync();
-      }
-    }, 900);
-  }
-
-  /* ================= MOVEMENT ================= */
-  function stepTo(x, y) {
-    S.prevX = S.px;
-    S.prevY = S.py;
-    S.px = x;
-    S.py = y;
-    sync();
-    hud();
-  }
-
-  function move(dir) {
-    if (!S.started || S.busy || S.over) return;
-    const d = DIRS[dir];
-    if (!d) return;
-    const nx = S.px + d[0], ny = S.py + d[1];
-    if (nx < 0 || ny < 0 || nx >= S.cols || ny >= S.rows) return;
-
-    const e = eff(ny, nx);
-
-    if (e === "#") { S.shake = 0.15; return; }
-
-    if (e === "D") {
-      if (S.keys <= 0) {
-        S.shake = 0.25;
-        msg("Pintu terkunci. Ambil kunci 🔑 dan jawab soalnya dulu.", "bad");
-        return;
-      }
-      S.busy = true;
-      claim(K(S.level, ny, nx)).then(won => {
-        S.busy = false;
-        if (won) {
-          S.keys--;
-          burst(nx, ny, LEVELS[S.level].theme.door, 16);
-          msg("Pintu terbuka! Satu kunci terpakai.", "good");
-        }
-        stepTo(nx, ny);
-      });
-      return;
-    }
-
-    if (e === "E") {
-      if (enemiesLeft() > 0) {
-        S.shake = 0.25;
-        msg("Portal terkunci. Kalahkan " + enemiesLeft() + " penjaga lagi.", "bad");
-        return;
-      }
-      stepTo(nx, ny);
-      reachExit();
-      return;
-    }
-
-    if (e === "K") { stepTo(nx, ny); startQuiz("key", nx, ny); return; }
-    if (e === "G") { stepTo(nx, ny); startQuiz("enemy", nx, ny); return; }
-
-    if (e === "$") {
-      stepTo(nx, ny);
-      claim(K(S.level, ny, nx)).then(won => {
-        if (won) {
-          S.coins++;
-          burst(nx, ny, "#fde047", 8);
-          floatText(nx, ny, "+1", "#fde047");
-          hud();
-          sync();
-        }
-      });
-      return;
-    }
-
-    if (e === "C") {
-      stepTo(nx, ny);
-      claim(K(S.level, ny, nx)).then(won => {
-        if (won) {
-          S.hp = Math.min(MAX_HP, S.hp + 2);
-          S.coins += 5;
-          burst(nx, ny, "#f472b6", 18);
-          floatText(nx, ny, "+2 ♥", "#f87171");
-          msg("Peti berisi ramuan. Nyawa pulih dan +5 koin!", "good");
-          hud();
-          sync();
-        }
-      });
-      return;
-    }
-
-    stepTo(nx, ny);
-  }
-
-  /* ================= RENDERING ================= */
-  function drawFloor(x, y, c, r, th) {
-    ctx.fillStyle = (c + r) % 2 ? th.a : th.b;
-    ctx.fillRect(x, y, T, T);
-    ctx.fillStyle = "rgba(255,255,255,0.22)";
-    ctx.fillRect(x, y, T, 3);
-    ctx.fillStyle = "rgba(0,0,0,0.14)";
-    ctx.fillRect(x, y + T - 3, T, 3);
-  }
-
-  function drawWall(x, y, th) {
-    ctx.fillStyle = th.side;
-    ctx.fillRect(x, y, T, T);
-    ctx.fillStyle = th.wall;
-    ctx.fillRect(x + 3, y + 3, T - 6, T - 9);
-    ctx.fillStyle = th.top;
-    ctx.fillRect(x + 3, y + 3, T - 6, 5);
-  }
-
-  function drawObject(ch, x, y, c, r, th) {
-    const bob = Math.sin(S.time * 3 + c + r) * 2;
-
-    if (ch === "K") {
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(x + T * 0.3, y + T * 0.28 + bob, T * 0.26, T * 0.26);
-      ctx.fillRect(x + T * 0.5, y + T * 0.42 + bob, T * 0.26, T * 0.08);
-      ctx.fillRect(x + T * 0.68, y + T * 0.5 + bob, T * 0.06, T * 0.14);
-      ctx.fillStyle = "#a16207";
-      ctx.fillRect(x + T * 0.38, y + T * 0.36 + bob, T * 0.1, T * 0.1);
-    } else if (ch === "$") {
-      const w = T * 0.36 * Math.abs(Math.cos(S.time * 4 + c * 0.7 + r));
-      ctx.fillStyle = "#eab308";
-      ctx.fillRect(x + T / 2 - w / 2 - 1, y + T * 0.28 + bob, w + 2, T * 0.44);
-      ctx.fillStyle = "#fde047";
-      ctx.fillRect(x + T / 2 - w / 2, y + T * 0.3 + bob, w, T * 0.4);
-    } else if (ch === "C") {
-      ctx.fillStyle = "#b45309";
-      ctx.fillRect(x + T * 0.18, y + T * 0.42, T * 0.64, T * 0.42);
-      ctx.fillStyle = "#d97706";
-      ctx.fillRect(x + T * 0.18, y + T * 0.3, T * 0.64, T * 0.14);
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(x + T * 0.44, y + T * 0.5, T * 0.12, T * 0.14);
-    } else if (ch === "D") {
-      ctx.fillStyle = th.door;
-      ctx.fillRect(x + T * 0.08, y, T * 0.84, T);
-      ctx.fillStyle = "#44240a";
-      for (let i = 0; i < 3; i++) ctx.fillRect(x + T * 0.08, y + T * (0.2 + i * 0.28), T * 0.84, 3);
-      ctx.fillStyle = "#facc15";
-      ctx.fillRect(x + T * 0.42, y + T * 0.44, T * 0.16, T * 0.16);
-    } else if (ch === "E") {
-      const open = enemiesLeft() === 0;
-      const pulse = 0.5 + 0.5 * Math.sin(S.time * 4);
-      ctx.fillStyle = open ? "rgba(34,197,94," + (0.35 + 0.3 * pulse) + ")" : "rgba(239,68,68,0.25)";
-      ctx.fillRect(x + T * 0.06, y + T * 0.06, T * 0.88, T * 0.88);
-      ctx.fillStyle = open ? "#16a34a" : "#7f1d1d";
-      ctx.fillRect(x + T * 0.18, y + T * 0.18, T * 0.64, T * 0.64);
-      ctx.fillStyle = open ? "#bbf7d0" : "#fca5a5";
-      ctx.font = "bold " + Math.round(T * 0.2) + "px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(open ? "EXIT" : "🔒", x + T / 2, y + T / 2);
-    } else if (ch === "G") {
-      const by = y - Math.abs(Math.sin(S.time * 4 + c + r)) * 3;
-      ctx.fillStyle = "rgba(0,0,0,0.3)";
-      ctx.fillRect(x + T * 0.18, y + T * 0.82, T * 0.64, T * 0.06);
-      ctx.fillStyle = "#f43f5e";
-      ctx.fillRect(x + T * 0.14, by + T * 0.24, T * 0.72, T * 0.56);
-      ctx.fillStyle = "#e11d48";
-      ctx.fillRect(x + T * 0.14, by + T * 0.7, T * 0.72, T * 0.1);
-      ctx.fillStyle = th.glow;
-      ctx.fillRect(x + T * 0.3, by + T * 0.12, T * 0.1, T * 0.12);
-      ctx.fillRect(x + T * 0.6, by + T * 0.12, T * 0.1, T * 0.12);
-      ctx.fillStyle = "#fff";
-      ctx.fillRect(x + T * 0.26, by + T * 0.38, T * 0.16, T * 0.18);
-      ctx.fillRect(x + T * 0.58, by + T * 0.38, T * 0.16, T * 0.18);
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(x + T * 0.31, by + T * 0.44, T * 0.07, T * 0.08);
-      ctx.fillRect(x + T * 0.63, by + T * 0.44, T * 0.07, T * 0.08);
-      ctx.fillRect(x + T * 0.34, by + T * 0.6, T * 0.32, T * 0.04);
-    }
-  }
-
-  function drawPlayer(cx, cy, walking, shirt, label) {
-    const s = T;
-    const bob = walking ? Math.sin(S.time * 22) * 2 : Math.sin(S.time * 3) * 1.2;
-    const swing = walking ? Math.sin(S.time * 22) * 0.08 * s : 0;
-
-    ctx.fillStyle = "rgba(0,0,0,0.35)";
-    ctx.fillRect(cx - s * 0.2, cy + s * 0.42, s * 0.4, s * 0.07);
-
-    ctx.fillStyle = "#1e3a8a";
-    ctx.fillRect(cx - s * 0.17 + swing, cy + s * 0.12 + bob, s * 0.15, s * 0.3);
-    ctx.fillRect(cx + s * 0.02 - swing, cy + s * 0.12 + bob, s * 0.15, s * 0.3);
-
-    ctx.fillStyle = "#fde047";
-    ctx.fillRect(cx - s * 0.3, cy - s * 0.1 + bob - swing * 0.5, s * 0.1, s * 0.26);
-    ctx.fillRect(cx + s * 0.2, cy - s * 0.1 + bob + swing * 0.5, s * 0.1, s * 0.26);
-
-    ctx.fillStyle = shirt || "#2563eb";
-    ctx.fillRect(cx - s * 0.2, cy - s * 0.12 + bob, s * 0.4, s * 0.28);
-
-    ctx.fillStyle = "#fde047";
-    ctx.fillRect(cx - s * 0.17, cy - s * 0.4 + bob, s * 0.34, s * 0.3);
-    ctx.fillStyle = "#7c2d12";
-    ctx.fillRect(cx - s * 0.17, cy - s * 0.42 + bob, s * 0.34, s * 0.08);
-    ctx.fillStyle = "#0f172a";
-    ctx.fillRect(cx - s * 0.1, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
-    ctx.fillRect(cx + s * 0.04, cy - s * 0.3 + bob, s * 0.06, s * 0.07);
-    ctx.fillRect(cx - s * 0.06, cy - s * 0.19 + bob, s * 0.12, s * 0.03);
-
-    if (label) {
-      ctx.font = "bold 11px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "bottom";
-      ctx.fillStyle = "rgba(0,0,0,0.6)";
-      ctx.fillText(label, cx + 1, cy - s * 0.46 + 1);
-      ctx.fillStyle = "#fff";
-      ctx.fillText(label, cx, cy - s * 0.46);
-    }
-  }
-
-  function draw() {
-    const W = S.cols * T, H = S.rows * T;
-    const th = LEVELS[S.level].theme;
-
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    ctx.save();
-
-    const sh = S.shake > 0 ? (Math.random() - 0.5) * 12 * S.shake : 0;
-    ctx.translate(sh, sh);
-
-    for (let r = 0; r < S.rows; r++) {
-      for (let c = 0; c < S.cols; c++) {
-        const x = c * T, y = r * T, ch = eff(r, c);
-        if (ch === "#") { drawWall(x, y, th); continue; }
-        drawFloor(x, y, c, r, th);
-        if (ch !== ".") drawObject(ch, x, y, c, r, th);
-      }
-    }
-
-    // Pemain lain di level yang sama
-    Object.keys(S.others).forEach(id => {
-      const p = S.others[id];
-      if (p && p.level === S.level && typeof p.x === "number") {
-        drawPlayer((p.x + 0.5) * T, (p.y + 0.5) * T, false, p.color, p.name || "?");
-      }
-    });
-
-    const walking = Math.abs(S.px - S.vx) + Math.abs(S.py - S.vy) > 0.05;
-    drawPlayer((S.vx + 0.5) * T, (S.vy + 0.5) * T, walking, S.color, S.mode === "mp" ? S.name : "");
-
-    for (const p of S.parts) {
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.fillStyle = p.color;
-      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-    }
-    for (const t of S.texts) {
-      ctx.globalAlpha = Math.max(0, t.life);
-      ctx.font = "bold 14px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillStyle = "#0b1020";
-      ctx.fillText(t.text, t.x + 1, t.y + 1);
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.text, t.x, t.y);
-    }
-    ctx.globalAlpha = 1;
-    ctx.restore();
-
-    const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
-    g.addColorStop(0, "rgba(0,0,0,0)");
-    g.addColorStop(1, "rgba(5,8,20,0.55)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
-  }
-
-  /* ================= LOOP ================= */
-  let lastFrame = 0;
-
-  function frame(now) {
-    try {
-      const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000)) || 0.016;
-      lastFrame = now;
-      S.time += dt;
-
-      S.vx += (S.px - S.vx) * Math.min(1, dt * 14);
-      S.vy += (S.py - S.vy) * Math.min(1, dt * 14);
-      if (Math.abs(S.px - S.vx) < 0.001) S.vx = S.px;
-      if (Math.abs(S.py - S.vy) < 0.001) S.vy = S.py;
-
-      S.shake = Math.max(0, S.shake - dt * 2);
-
-      S.parts.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; });
-      S.parts = S.parts.filter(p => p.life > 0);
-
-      S.texts.forEach(t => { t.y -= 30 * dt; t.life -= dt * 0.9; });
-      S.texts = S.texts.filter(t => t.life > 0);
-
-      if (S.rows > 0) draw();
-    } catch (err) {
-      showError(err);
-      return;
-    }
-    requestAnimationFrame(frame);
-  }
-
-  /* ================= MULTIPLAYER ================= */
-  function mpAvailable() {
-    return !!(db && FIREBASE_CONFIG.databaseURL);
-  }
-
-  function renderPlayers(all) {
-    const box = $("plist");
-    box.innerHTML = "";
-    if (S.mode !== "mp") { box.hidden = true; return; }
-    box.hidden = false;
-    Object.keys(all).forEach(id => {
-      const p = all[id] || {};
-      const span = document.createElement("span");
-      span.className = "pchip";
-      span.style.borderColor = p.color || "#fff";
-      span.textContent = (id === S.uid ? "⭐ " : "") + (p.name || "?") +
-        " · ♥" + (p.hp || 0) + " · 🔑" + (p.keys || 0) + " · 🪙" + (p.coins || 0) +
-        (p.level !== S.level ? " · L" + ((p.level || 0) + 1) : "");
-      box.appendChild(span);
-    });
-  }
-
-  function attachListeners() {
-    const base = "rooms/" + S.room;
-
-    db.ref(base + "/taken").on("value", s => {
-      S.taken = s.val() || {};
-      hud();
-    });
-
-    db.ref(base + "/players").on("value", s => {
-      const all = s.val() || {};
-      S.others = {};
-      Object.keys(all).forEach(id => { if (id !== S.uid) S.others[id] = all[id]; });
-      renderPlayers(all);
-    });
-
-    db.ref(base + "/level").on("value", s => {
-      const L = s.val();
-      if (typeof L === "number" && L !== S.level && L < LEVELS.length) {
-        loadLevel(L);
-        msg("Level baru dimulai: " + LEVELS[L].name + ". " + LEVELS[L].hint, "good");
-      }
-    });
-
-    db.ref(base + "/winner").on("value", s => {
-      const w = s.val();
-      if (w && !S.over) {
-        S.over = true;
-        const won = w.u === S.uid;
-        panel(
-          won ? "🏆 Kamu Menang!" : "🏁 " + w.n + " Menang",
-          won ? "Kamu keluar dari labirin lebih dulu!" : "Dia keluar dari labirin lebih dulu. Coba lagi di room baru.",
-          "Kembali ke Lobi",
-          () => location.reload()
-        );
-      }
-    });
-  }
-
-  function setLobbyErr(text) { $("lerr").textContent = text; }
-
-  function getName() {
-    return ($("pname").value || "").trim().slice(0, 14) || "Pemain";
-  }
-
-  function genCode() {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let s = "";
-    for (let i = 0; i < 5; i++) s += chars[rand(chars.length)];
-    return s;
-  }
-
-  function startSolo() {
-    S.mode = "solo";
-    S.room = null;
-    S.name = getName();
-    S.color = PALETTE[rand(PALETTE.length)];
-    S.started = true;
-    S.hp = MAX_HP;
-    S.keys = 0;
-    S.coins = 0;
-    S.taken = {};
-    $("lobby").hidden = true;
-    loadLevel(0);
-  }
-
-  function enterRoom(code) {
-    S.mode = "mp";
-    S.room = code;
-    S.uid = "u" + Math.random().toString(36).slice(2, 10);
-    S.name = getName();
-    S.color = PALETTE[rand(PALETTE.length)];
-    S.hp = MAX_HP;
-    S.keys = 0;
-    S.coins = 0;
-
-    db.ref("rooms/" + code + "/level").once("value").then(s => {
-      const lvl = typeof s.val() === "number" ? s.val() : 0;
-      S.started = true;
-      loadLevel(lvl);
-
-      const me = ref("players/" + S.uid);
-      me.onDisconnect().remove();
-      return me.set({
-        name: S.name, color: S.color,
-        x: S.px, y: S.py, hp: S.hp, keys: S.keys, coins: S.coins, level: S.level
-      });
-    }).then(() => {
-      attachListeners();
-      $("lobby").hidden = true;
-      msg("Terhubung ke room " + code + ". Bagikan kodenya ke temanmu!", "good");
-    }).catch(err => setLobbyErr("Gagal masuk room: " + err.message));
-  }
-
-  function createRoom() {
-    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
-    const code = genCode();
-    db.ref("rooms/" + code).set({ level: 0, created: Date.now() })
-      .then(() => enterRoom(code))
-      .catch(err => setLobbyErr("Gagal membuat room: " + err.message));
-  }
-
-  function joinRoom() {
-    if (!mpAvailable()) return setLobbyErr("Multiplayer belum dikonfigurasi.");
-    const code = ($("pcode").value || "").trim().toUpperCase();
-    if (!code) return setLobbyErr("Masukkan kode room.");
-    db.ref("rooms/" + code).once("value")
-      .then(s => {
-        if (!s.exists()) setLobbyErr("Room tidak ditemukan.");
-        else enterRoom(code);
-      })
-      .catch(err => setLobbyErr("Gagal mencari room: " + err.message));
-  }
-
-  /* ================= INPUT ================= */
-  const KEY_MAP = {
-    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
-    w: "up", s: "down", a: "left", d: "right",
-    W: "up", S: "down", A: "left", D: "right"
-  };
-
-  document.addEventListener("keydown", e => {
-    if (e.target && (e.target.tagName === "INPUT")) return;
-    const dir = KEY_MAP[e.key];
-    if (dir) { e.preventDefault(); move(dir); }
-  });
-
-  document.querySelectorAll(".dp").forEach(b => {
-    b.addEventListener("click", () => move(b.dataset.d));
-  });
-
-  let sx = 0, sy = 0;
-  cv.addEventListener("pointerdown", e => { sx = e.clientX; sy = e.clientY; });
-  cv.addEventListener("pointerup", e => {
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return;
-    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? "right" : "left");
-    else move(dy > 0 ? "down" : "up");
-  });
-
-  $("bSolo").addEventListener("click", startSolo);
-  $("bCreate").addEventListener("click", createRoom);
-  $("bJoin").addEventListener("click", joinRoom);
-
-  /* ================= BOOT ================= */
-  try {
-    if (window.firebase && FIREBASE_CONFIG.databaseURL) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-      db = firebase.database();
-    }
-  } catch (err) {
-    showError(err);
-  }
-
-  if (!mpAvailable()) {
-    $("bCreate").disabled = true;
-    $("bJoin").disabled = true;
-    $("lnote").textContent = "Multiplayer belum aktif. Isi FIREBASE_CONFIG untuk mengaktifkannya. Mode sendiri tetap bisa dimainkan.";
-  }
-
-  $("title").textContent = "Pilih mode untuk mulai";
-  requestAnimationFrame(frame);
-
-  try {
-    (window.adsbygoogle = window.adsbygoogle || []).push({});
-  } catch (err) { /* iklan belum siap; permainan tetap berjalan */ }
-})();
+    if (hp <= 0) return lose();
+    render();
+  }, 900);
+}
+
+function win() {
+  over = true;
+  say("🎉 Kamu keluar dari Labirin Visualia! Desain kamu menyelamatkan hari ini.", "good");
+  $("restart").hidden = false;
+  render();
+}
+
+function lose() {
+  over = true;
+  say("Nyawa habis. Para penjaga mengalahkanmu. Coba lagi!", "bad");
+  $("restart").hidden = false;
+  render();
+}
+
+document.addEventListener("keydown", e => {
+  const map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+                w: "up", s: "down", a: "left", d: "right" };
+  const d = map[e.key];
+  if (d) { e.preventDefault(); move(d); }
+});
+
+document.querySelectorAll(".dp").forEach(b => {
+  b.addEventListener("click", () => move(b.dataset.d));
+});
+
+$("restart").addEventListener("click", reset);
+
+reset();
+(adsbygoogle = window.adsbygoogle || []).push({});
 </script>
 </body>
 </html>
